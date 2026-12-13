@@ -407,12 +407,17 @@ export async function seedSlots(q: Queryable, horizonDays?: number): Promise<voi
   }
 }
 
-export async function seedAdmins(q: Queryable): Promise<void> {
+export async function seedAdmins(
+  q: Queryable,
+  options: { demoAdmin?: boolean } = {},
+): Promise<void> {
   const admins: Array<{ email: string; name: string; id?: string }> = [];
-  // The demo admin only exists in the local PGlite database. On Supabase,
-  // profiles are linked to auth.users, so placeholder profiles cannot be
-  // inserted before the person has signed in.
-  if (env.nodeEnv !== 'production' && !env.isSupabaseDb) {
+  // The demo admin only exists in local PGlite by default. Explicitly seeding
+  // demonstration data onto Supabase (seed --demo) inserts it there too so the
+  // synthetic bookings, reports and audit entries have a reviewer to point at.
+  const withDemoAdmin =
+    options.demoAdmin ?? (env.nodeEnv !== 'production' && !env.isSupabaseDb);
+  if (withDemoAdmin) {
     admins.push({ email: 'admin@skylab.local', name: 'Dr. Hamza Malik', id: DEMO_IDS.admin });
   }
   for (const email of env.adminEmails) {
@@ -431,7 +436,7 @@ export async function seedAdmins(q: Queryable): Promise<void> {
       }
       continue;
     }
-    if (env.isSupabaseDb) {
+    if (env.isSupabaseDb && !admin.id) {
       logger.info('seed', 'Admin will be promoted after the first Supabase sign-in', {
         email: admin.email,
       });
@@ -1254,19 +1259,22 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
 
 export async function seedAll(
   q: Queryable,
-  options: { demo?: boolean; horizonDays?: number } = {},
+  options: { demo?: boolean; horizonDays?: number; forceDemo?: boolean } = {},
 ): Promise<void> {
   const requestedDemo = options.demo ?? env.nodeEnv !== 'production';
-  // Supabase demo patients would need matching auth.users rows, so never insert
-  // the synthetic accounts there. Local PGlite keeps the full demo dataset.
-  const withDemo = requestedDemo && !env.isSupabaseDb;
-  if (requestedDemo && env.isSupabaseDb) {
-    logger.warn('seed', 'Skipping synthetic demo data on Supabase; sign in to create profiles.');
+  // Supabase demo patients have no matching auth.users rows, so synthetic data
+  // is opt-in there via `seed --demo`. Local PGlite always keeps it.
+  const withDemo = requestedDemo && (!env.isSupabaseDb || Boolean(options.forceDemo));
+  if (requestedDemo && env.isSupabaseDb && !options.forceDemo) {
+    logger.warn(
+      'seed',
+      'Skipping synthetic demo data on Supabase; run `npm run db:seed -w server -- --demo` to add it explicitly.',
+    );
   }
   await seedSettings(q);
   const testsByCode = await seedCatalog(q);
   await seedSlots(q, options.horizonDays);
-  await seedAdmins(q);
+  await seedAdmins(q, { demoAdmin: withDemo });
   if (withDemo) await seedDemoData(q, testsByCode);
   logger.info('seed', 'Database seed complete', { demoData: withDemo, tests: testsByCode.size });
 }

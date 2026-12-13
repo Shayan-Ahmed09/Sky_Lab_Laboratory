@@ -27,7 +27,7 @@ const demoAccounts = [
 ];
 
 export default function LoginPage() {
-  const { status, user, config, signInDev, signInWithGoogle } = useAuth();
+  const { status, user, config, signInDev, signInWithGoogle, signInWithPassword } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const nextParam = new URLSearchParams(location.search).get('next');
@@ -35,6 +35,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,6 +61,32 @@ export default function LoginPage() {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Sign-in failed. Please try again.');
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitPassword = async () => {
+    const targetEmail = email.trim();
+    if (!targetEmail.includes('@')) {
+      setError('Enter the email address associated with your SkyLab account.');
+      return;
+    }
+    if (!password) {
+      setError('Enter your password to continue.');
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      await signInWithPassword(targetEmail, password, next);
+    } catch (caught) {
+      const message =
+        caught instanceof Error && /invalid login credentials|invalid_grant/i.test(caught.message)
+          ? 'That email and password combination is not recognised.'
+          : caught instanceof Error
+            ? caught.message
+            : 'Sign-in failed. Please try again.';
+      setError(message);
       setLoading(false);
     }
   };
@@ -140,7 +167,7 @@ export default function LoginPage() {
             <h2 className="text-[1.7rem] font-extrabold tracking-[-0.03em] text-navy-950">Welcome to SkyLab</h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-navy-500">
               {config?.authMode === 'supabase'
-                ? 'Continue with your Google account. New accounts are provisioned as patients.'
+                ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
                 : 'Sign in to your patient or administrator account to continue.'}
             </p>
 
@@ -152,6 +179,46 @@ export default function LoginPage() {
 
             {config?.authMode === 'supabase' ? (
               <div className="mt-7">
+                <form
+                  className="space-y-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void submitPassword();
+                  }}
+                >
+                  <Input
+                    label="Email address"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                  <Input
+                    label="Password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="Your account password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    loading={loading && Boolean(password)}
+                    rightIcon={<ArrowRight className="h-4 w-4" />}
+                  >
+                    Sign in
+                  </Button>
+                </form>
+
+                <div className="my-5 flex items-center gap-3">
+                  <span className="h-px flex-1 bg-navy-100" />
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-navy-300">or</span>
+                  <span className="h-px flex-1 bg-navy-100" />
+                </div>
+
                 <button
                   type="button"
                   onClick={() => void google()}
@@ -163,7 +230,7 @@ export default function LoginPage() {
                 </button>
                 <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-navy-400">
                   <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
-                  SkyLab never receives your Google password. Authentication is handled by Supabase Auth, and new
+                  SkyLab never receives your password. Authentication is handled by Supabase Auth, and new
                   accounts are automatically assigned the patient role.
                 </p>
               </div>

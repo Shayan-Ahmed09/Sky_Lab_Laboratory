@@ -23,7 +23,8 @@ async function main(): Promise<void> {
       case 'seed': {
         await runMigrations(db);
         const demo = !process.argv.includes('--no-demo');
-        await seedAll(db, { demo });
+        const forceDemo = process.argv.includes('--demo');
+        await seedAll(db, { demo, forceDemo });
         break;
       }
       case 'reset': {
@@ -88,6 +89,7 @@ Commands:
   migrate             Apply SQL schema and (on Supabase) RLS policies
   seed                Migrate, then seed catalog, slots and demo data
   seed --no-demo      Migrate, then seed catalog, slots and admins only
+  seed --demo         Same as seed, but also writes synthetic demo data on Supabase
   reset               (development) Wipe and reseed with demo data
   create-admin EMAIL  Provision an administrator profile for an email
   emit-sql            Regenerate supabase/migrations/20260101000000_init.sql

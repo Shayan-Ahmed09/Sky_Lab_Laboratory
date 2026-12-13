@@ -24,6 +24,7 @@ interface AuthContextValue {
   status: AuthStatus;
   signInDev: (email: string, fullName?: string) => Promise<User>;
   signInWithGoogle: (next?: string) => Promise<void>;
+  signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -199,6 +200,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [config],
   );
 
+  const signInWithPassword = useCallback(
+    async (email: string, password: string, next = '/dashboard') => {
+      if (!config || config.authMode !== 'supabase') {
+        throw new Error('Password sign-in is not available on this deployment.');
+      }
+      const client =
+        getSupabaseClient() ?? initSupabase(config.supabaseUrl!, config.supabaseAnonKey!);
+      storeNext(next);
+      const { error } = await client.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) throw error;
+    },
+    [config],
+  );
+
   const signOut = useCallback(async () => {
     const client = getSupabaseClient();
     if (config?.authMode === 'supabase' && client) {
@@ -223,10 +241,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       signInDev,
       signInWithGoogle,
+      signInWithPassword,
       signOut,
       refreshProfile,
     }),
-    [config, configError, user, profile, status, signInDev, signInWithGoogle, signOut, refreshProfile],
+    [config, configError, user, profile, status, signInDev, signInWithGoogle, signInWithPassword, signOut, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
