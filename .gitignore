@@ -36,3 +36,6 @@ supabase/.temp/
 Thumbs.db
 *.log
 probe.mjs
+
+# vercel CLI state (local project link + tokens)
+.vercel

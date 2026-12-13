@@ -1,0 +1,97 @@
+# Deployment (Vercel + Supabase)
+
+SkyLab runs as a single **Vercel** project:
+
+| Layer | Host | Notes |
+| --- | --- | --- |
+| SPA | Vercel static output (`client/dist`) | Built by `npm run build -w client` |
+| API | Vercel serverless function (`api/index.mjs`) | Wraps the Express app from `server/dist/vercel.js` |
+| Database | Supabase Postgres | Session pooler connection string in `DATABASE_URL` |
+| Auth | Supabase Auth | Email/password and (optionally) Google |
+| Files | Supabase Storage | Private `medical-reports` and `payment-receipts` buckets |
+
+Live production URL: <https://skylab-lime.vercel.app>
+
+## How the serverless build works
+
+`vercel.json` sets:
+
+- `installCommand`: `npm install --include=dev` — the production build still needs Vite/TypeScript.
+- `buildCommand`: `npm run build` — builds the server with tsup (ESM) and the client with Vite.
+- `outputDirectory`: `client/dist`.
+- `rewrites`: `/api/*` → the function, everything else → `index.html` (SPA routing).
+- `functions`: the API function runs on Node with 1 GB memory and a 30 s limit.
+
+`api/index.mjs` is native ESM and re-exports the prebuilt Express app:
+
+```js
+export { default } from '../server/dist/vercel.js';
+```
+
+CommonJS output would fail with `ERR_REQUIRE_ESM`, which is why the function is `.mjs` and the server bundle is produced by tsup.
+
+## Environment variables
+
+Set these in **Vercel → Project → Settings → Environment Variables** (Production):
+
+| Variable | Purpose |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | Supabase **Session pooler** URI (`...pooler.supabase.com:5432/postgres`) |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `SUPABASE_ANON_KEY` | Publishable key (also used by the browser) |
+| `SUPABASE_SERVICE_ROLE_KEY` | **Secret.** Server only. |
+| `SUPABASE_STORAGE_BUCKET` | `medical-reports` |
+| `ADMIN_EMAILS` | Comma-separated admin bootstrap emails |
+| `APP_NAME`, `APP_TIMEZONE` | Branding and scheduling timezone |
+| `APP_URL`, `CLIENT_ORIGIN` | Public deployment URL (CORS allow-list) |
+| `PAYMENT_*`, `EASYPAISA_*` | Manual/payment-gateway configuration |
+| `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Optional AI explanations |
+
+`VITE_API_BASE_URL` is optional; the client defaults to `/api` on the same origin.
+
+## First deploy
+
+```bash
+npx vercel link --project skylab
+npx vercel env add DATABASE_URL production --sensitive
+# ...repeat for each variable above
+npx vercel deploy --prod
+```
+
+The GitHub repository is connected to the Vercel project, so later pushes to `main` deploy automatically.
+
+## Demo accounts
+
+The production database is seeded with synthetic data:
+
+- 17 catalogue tests and rolling collection slots
+- 12 bookings across every workflow status
+- 8 published reports with generated PDFs stored in Supabase Storage
+- Demo patients: `shayan@example.com`, `ahmed@example.com`, `ayesha@example.com`
+- Demo administrator: `admin@skylab.local`
+
+Demo patient and demo administrator passwords are `demo123456`. These are **synthetic demonstration accounts**; do not reuse them for real deployments.
+
+The owner administrator account is separate and its credentials are not stored in this repository. Set `ADMIN_EMAILS` to that address and sign in once; the profile is promoted automatically.
+
+## Seeding a Supabase project
+
+```bash
+npm run db:migrate                              # schema, RLS policies, trigger, buckets
+npm run db:seed -w server -- --no-demo          # catalogue + slots only
+npm run db:seed -w server -- --demo             # also write synthetic bookings, reports, PDFs
+```
+
+`--demo` also inserts the demo admin profile that synthetic bookings reference. On Supabase, demo profiles must satisfy the `profiles.id → auth.users(id)` foreign key. Use `npm run db:seed -w server -- --demo` only after the corresponding `auth.users` rows exist (the demo accounts above already do in this project), or adapt the script for a fresh project.
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `ERR_REQUIRE_ESM` in function logs | Keep `api/index.mjs` and the tsup ESM build; do not convert the server to CommonJS. |
+| `DATABASE_URL (Supabase Postgres) is required in production` | Add the environment variable and redeploy (env changes need a new deployment). |
+| 500 on `/api/health` | Check function logs with `npx vercel logs https://<deployment-url>`. |
+| CORS errors | `CLIENT_ORIGIN` must match the deployed origin exactly. |
+| Sign-in fails with invalid credentials | Confirm the user exists in Supabase Auth and `ADMIN_EMAILS` matches the profile email. |
+| Google button errors | Enable the Google provider in Supabase Auth and add `<origin>/auth/callback` to the redirect allow-list. |

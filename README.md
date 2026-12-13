@@ -4,6 +4,8 @@ SkyLab is a full-stack diagnostic-laboratory platform for booking home sample co
 
 The project is designed to run **with zero external configuration** for local evaluation. With no `.env` file it uses an embedded PostgreSQL database (PGlite), private local file storage and a clearly labelled development sign-in. Supplying Supabase and AI credentials switches the same application to the production integrations without code changes.
 
+**Live deployment:** <https://skylab-lime.vercel.app> — Vercel frontend + serverless API, Supabase Postgres/Auth/Storage. Sign-in accepts an email/password account or Google (once the Google provider is enabled in Supabase). Demonstration accounts and the seeded dataset are described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ---
 
 ## 1. Feature overview
@@ -283,6 +285,19 @@ Any endpoint that implements `POST {AI_BASE_URL}/chat/completions` works (OpenAI
    npm run start:server
    ```
    Serve `client/dist` from your static host/CDN and proxy `/api` to the API. Keep `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` on the server only.
+
+### Deploying on Vercel
+
+`vercel.json` and `api/index.mjs` are included, so the client is served as static files and the Express API runs as one serverless function.
+
+```bash
+npx vercel link --project skylab
+npx vercel env add DATABASE_URL production --sensitive   # repeat for the keys below
+npx vercel deploy --prod
+```
+
+Set these environment variables for **Production**: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `ADMIN_EMAILS`, `APP_NAME`, `APP_TIMEZONE`, `APP_URL`, `CLIENT_ORIGIN`, `NODE_ENV=production`, the payment variables and the AI variables. The client defaults to calling `/api` on the same origin, so `VITE_API_BASE_URL` is optional. Full walkthrough: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 
 ### Production checklist
 
