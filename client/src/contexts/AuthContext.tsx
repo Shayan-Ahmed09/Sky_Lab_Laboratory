@@ -1,0 +1,258 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { api } from '@/services/api';
+import { clearStoredToken, setTokenProvider, setUnauthorizedHandler } from '@/lib/api';
+import { getSupabaseClient, initSupabase } from '@/lib/supabase';
+import type { AppConfig, Profile, User } from '@/types';
+
+type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
+
+interface AuthContextValue {
+  config: AppConfig | null;
+  configError: string | null;
+  user: User | null;
+  profile: Profile | null;
+  status: AuthStatus;
+  signInDev: (email: string, fullName?: string) => Promise<User>;
+  signInWithGoogle: (next?: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const TOKEN_KEY = 'skylab.token';
+const NEXT_KEY = 'skylab.next';
+
+function readToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeToken(token: string): void {
+  try {
+    localStorage.setItem(TOKEN_KEY, token);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [status, setStatus] = useState<AuthStatus>('loading');
+  const mounted = useRef(true);
+
+  const applySession = useCallback((nextUser: User, nextProfile: Profile) => {
+    if (!mounted.current) return;
+    setUser(nextUser);
+    setProfile(nextProfile);
+    setStatus('authenticated');
+  }, []);
+
+  const clearSession = useCallback(() => {
+    if (!mounted.current) return;
+    setUser(null);
+    setProfile(null);
+    setStatus('anonymous');
+  }, []);
+
+  const loadMe = useCallback(async () => {
+    try {
+      const result = await api.auth.me();
+      applySession(result.user, result.profile);
+      return true;
+    } catch {
+      return false;
+    }
+  }, [applySession]);
+
+  const boot = useCallback(async () => {
+    setStatus('loading');
+    setConfigError(null);
+
+    let loaded: AppConfig;
+    try {
+      loaded = await api.config();
+      if (!mounted.current) return;
+      setConfig(loaded);
+    } catch (error) {
+      if (!mounted.current) return;
+      setConfigError(
+        error instanceof Error
+          ? error.message
+          : 'The SkyLab server is not reachable. Start the API and refresh.',
+      );
+      setStatus('error');
+      return;
+    }
+
+    if (loaded.authMode === 'supabase' && loaded.supabaseUrl && loaded.supabaseAnonKey) {
+      const client = initSupabase(loaded.supabaseUrl, loaded.supabaseAnonKey);
+      setTokenProvider(async () => {
+        const { data } = await client.auth.getSession();
+        return data.session?.access_token ?? null;
+      });
+      setUnauthorizedHandler(() => {
+        void client.auth.signOut();
+      });
+
+      const { data } = await client.auth.getSession();
+      if (data.session) {
+        const ok = await loadMe();
+        if (!ok) clearSession();
+      } else {
+        setStatus('anonymous');
+      }
+
+      const { data: subscription } = client.auth.onAuthStateChange(async (_event, session) => {
+        if (!mounted.current) return;
+        if (!session) {
+          clearSession();
+          queryClient.clear();
+          return;
+        }
+        const ok = await loadMe();
+        if (!ok) {
+          // The Supabase session exists but the profile could not be loaded yet
+          // (for example immediately after the OAuth redirect). Keep trying once.
+          setTimeout(() => void loadMe().then((retried) => !retried && clearSession()), 900);
+        }
+      });
+
+      return () => subscription.subscription.unsubscribe();
+    }
+
+    // Local development sign-in.
+    setTokenProvider(() => readToken());
+    setUnauthorizedHandler(() => {
+      clearStoredToken();
+      clearSession();
+    });
+
+    if (readToken()) {
+      const ok = await loadMe();
+      if (!ok) {
+        clearStoredToken();
+        clearSession();
+      }
+    } else {
+      setStatus('anonymous');
+    }
+    return undefined;
+  }, [applySession, clearSession, loadMe, queryClient]);
+
+  useEffect(() => {
+    mounted.current = true;
+    let cleanup: (() => void) | undefined;
+    void boot().then((result) => {
+      if (typeof result === 'function') cleanup = result as () => void;
+    });
+    return () => {
+      mounted.current = false;
+      cleanup?.();
+    };
+  }, [boot]);
+
+  const signInDev = useCallback(
+    async (email: string, fullName?: string) => {
+      const result = await api.auth.devLogin(email.trim(), fullName?.trim() || undefined);
+      storeToken(result.token);
+      applySession(result.user, result.profile);
+      await queryClient.invalidateQueries();
+      return result.user;
+    },
+    [applySession, queryClient],
+  );
+
+  const signInWithGoogle = useCallback(
+    async (next = '/dashboard') => {
+      if (!config || config.authMode !== 'supabase') {
+        throw new Error('Google sign-in is not configured on this SkyLab deployment.');
+      }
+      const client = getSupabaseClient() ?? initSupabase(config.supabaseUrl!, config.supabaseAnonKey!);
+      storeNext(next);
+      const { error } = await client.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: { prompt: 'select_account' },
+        },
+      });
+      if (error) throw error;
+    },
+    [config],
+  );
+
+  const signOut = useCallback(async () => {
+    const client = getSupabaseClient();
+    if (config?.authMode === 'supabase' && client) {
+      await client.auth.signOut();
+    }
+    clearStoredToken();
+    clearSession();
+    queryClient.clear();
+  }, [clearSession, config, queryClient]);
+
+  const refreshProfile = useCallback(async () => {
+    const ok = await loadMe();
+    if (!ok) clearSession();
+  }, [clearSession, loadMe]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      config,
+      configError,
+      user,
+      profile,
+      status,
+      signInDev,
+      signInWithGoogle,
+      signOut,
+      refreshProfile,
+    }),
+    [config, configError, user, profile, status, signInDev, signInWithGoogle, signOut, refreshProfile],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used inside <AuthProvider>.');
+  return context;
+}
+
+export function storeNext(next: string): void {
+  try {
+    sessionStorage.setItem(NEXT_KEY, next);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function consumeNext(fallback: string): string {
+  try {
+    const value = sessionStorage.getItem(NEXT_KEY);
+    sessionStorage.removeItem(NEXT_KEY);
+    if (value && value.startsWith('/') && !value.startsWith('//')) return value;
+  } catch {
+    /* ignore */
+  }
+  return fallback;
+}

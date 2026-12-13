@@ -1,0 +1,38 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+client/dist/
+server/dist/
+
+# environment / secrets
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+
+# local database + private reports (demo data only, never commit)
+server/.data/
+.data/
+
+# test output
+coverage/
+playwright-report/
+test-results/
+.vitest/
+
+# supabase local state
+supabase/.branches/
+supabase/.temp/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+probe.mjs
