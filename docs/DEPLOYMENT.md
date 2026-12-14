@@ -68,6 +68,14 @@ The repository also supports the split layout (separate `client` and `server` Ve
 
 In the split layout the SPA is a static site that calls the API with an absolute URL. The API's CORS layer accepts any `skylab-*`, `client-*` or `server-*` `.vercel.app` hostname (including per-deployment previews), the origins listed in `CLIENT_ORIGIN`, and localhost, so preview and alias URLs work without editing environment variables.
 
+Current deployments:
+
+| Layout | URL |
+| --- | --- |
+| Single project (recommended) | <https://skylab-lime.vercel.app> |
+| Split frontend | <https://client-sand-omega-13.vercel.app> |
+| Split API | <https://server-bay-pi-44.vercel.app/api/health> |
+
 If a deployment URL shows the Vercel login page instead of the app, disable **Vercel Authentication** for that project (Project → Settings → Deployment Protection). It is not needed for this application; Supabase Auth already protects patient data.
 
 ## First deploy
