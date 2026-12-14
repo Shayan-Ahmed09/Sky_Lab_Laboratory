@@ -15,6 +15,21 @@ import { enabledAuthProviders } from './services/auth.service';
 
 export const app = express();
 
+// Vercel gives every project and preview deployment its own hostname
+// (`skylab-lime.vercel.app`, `client-<hash>-….vercel.app`, …). Those hostnames
+// are generated per deployment, so they cannot all be listed in CLIENT_ORIGIN.
+// Accept the project aliases/previews while still rejecting unknown origins.
+const vercelOriginPattern = /^https:\/\/(?:skylab|client|server)-[a-z0-9-]+\.vercel\.app$/i;
+const localOriginPattern = /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i;
+
+function isAllowedOrigin(origin: string): boolean {
+  return (
+    env.clientOrigins.includes(origin) ||
+    vercelOriginPattern.test(origin) ||
+    localOriginPattern.test(origin)
+  );
+}
+
 if (env.isProduction) app.set('trust proxy', 1);
 
 app.disable('x-powered-by');
@@ -27,7 +42,7 @@ app.use(
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || env.clientOrigins.includes(origin)) return callback(null, true);
+      if (!origin || isAllowedOrigin(origin)) return callback(null, true);
       callback(new AppError(403, 'CORS_DENIED', 'This origin is not allowed to call the SkyLab API.'));
     },
     credentials: false,
