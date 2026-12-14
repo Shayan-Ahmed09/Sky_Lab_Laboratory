@@ -193,7 +193,9 @@ export default function LoginPage() {
             <h2 className="text-[1.7rem] font-extrabold tracking-[-0.03em] text-navy-950">Welcome to SkyLab</h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-navy-500">
               {config?.authMode === 'supabase'
-                ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
+                ? config.authProviders?.google
+                  ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
+                  : 'Sign in with your email and password, or create a patient account in a few seconds.'
                 : 'Sign in to your patient or administrator account to continue.'}
             </p>
 
