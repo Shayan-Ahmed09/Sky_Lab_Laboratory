@@ -50,6 +50,26 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 
 `VITE_API_BASE_URL` is optional; the client defaults to `/api` on the same origin.
 
+## Single project vs. split projects
+
+The recommended setup is the single `skylab` project: it serves the SPA and the API from one domain, so no CORS or API base URL configuration is needed.
+
+The repository also supports the split layout (separate `client` and `server` Vercel projects):
+
+| Setting | `client` project | `server` project |
+| --- | --- | --- |
+| Root Directory | `client` | `server` |
+| Framework | Vite | None (`server/vercel.json`) |
+| Build Command | `npm run build` | `npm run build` (tsup) |
+| Output Directory | `dist` | `public` |
+| Function | — | `server/api/index.mjs` → `server/dist/vercel.js` |
+| API path | — | `/api/*` (see `server/vercel.json` rewrites) |
+| Required env | `VITE_API_BASE_URL=https://skylab-lime.vercel.app/api` | Same variables as the single project |
+
+In the split layout the SPA is a static site that calls the API with an absolute URL. The API's CORS layer accepts any `skylab-*`, `client-*` or `server-*` `.vercel.app` hostname (including per-deployment previews), the origins listed in `CLIENT_ORIGIN`, and localhost, so preview and alias URLs work without editing environment variables.
+
+If a deployment URL shows the Vercel login page instead of the app, disable **Vercel Authentication** for that project (Project → Settings → Deployment Protection). It is not needed for this application; Supabase Auth already protects patient data.
+
 ## First deploy
 
 ```bash

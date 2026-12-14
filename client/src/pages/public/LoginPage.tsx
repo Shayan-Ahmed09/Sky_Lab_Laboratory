@@ -192,11 +192,13 @@ export default function LoginPage() {
 
             <h2 className="text-[1.7rem] font-extrabold tracking-[-0.03em] text-navy-950">Welcome to SkyLab</h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-navy-500">
-              {config?.authMode === 'supabase'
-                ? config.authProviders?.google
-                  ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
-                  : 'Sign in with your email and password, or create a patient account in a few seconds.'
-                : 'Sign in to your patient or administrator account to continue.'}
+              {status === 'loading'
+                ? 'Preparing secure sign-in…'
+                : config?.authMode === 'supabase'
+                  ? config.authProviders?.google
+                    ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
+                    : 'Sign in with your email and password, or create a patient account in a few seconds.'
+                  : 'Sign in to your patient or administrator account to continue.'}
             </p>
 
             {error && (
@@ -205,7 +207,12 @@ export default function LoginPage() {
               </div>
             )}
 
-            {config?.authMode === 'supabase' ? (
+            {status === 'loading' ? (
+              <div className="mt-8 flex items-center gap-3 rounded-xl border border-navy-100 bg-white px-4 py-4 text-[13px] font-medium text-navy-500" role="status">
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-r-transparent" />
+                Checking how this deployment authenticates…
+              </div>
+            ) : config?.authMode === 'supabase' ? (
               <div className="mt-7">
                 {mode === 'signup' && (
                   <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-brand-800">
