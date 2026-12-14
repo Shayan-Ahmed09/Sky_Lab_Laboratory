@@ -303,7 +303,7 @@ export default function LoginPage() {
                   accounts are automatically assigned the patient role.
                 </p>
               </div>
-            ) : (
+            ) : config?.authMode === 'dev' ? (
               <form
                 className="mt-7 space-y-4"
                 onSubmit={(event) => {
@@ -336,9 +336,14 @@ export default function LoginPage() {
                   production, accounts authenticate with Google through Supabase.
                 </p>
               </form>
+            ) : (
+              <div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-[12.5px] leading-relaxed text-amber-800" role="alert">
+                SkyLab could not load its sign-in configuration. The API may still be deploying — refresh this page in
+                a moment.
+              </div>
             )}
 
-            {config?.authMode !== 'supabase' && (
+            {status !== 'loading' && config?.authMode === 'dev' && (
               <div className="mt-7">
                 <div className="flex items-center gap-3">
                   <span className="h-px flex-1 bg-navy-100" />
