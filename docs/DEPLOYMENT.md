@@ -80,10 +80,10 @@ The owner administrator account is separate and its credentials are not stored i
 ```bash
 npm run db:migrate                              # schema, RLS policies, trigger, buckets
 npm run db:seed -w server -- --no-demo          # catalogue + slots only
-npm run db:seed -w server -- --demo             # also write synthetic bookings, reports, PDFs
+npm run db:seed -w server -- --demo             # demo auth accounts + bookings, reports, PDFs
 ```
 
-`--demo` also inserts the demo admin profile that synthetic bookings reference. On Supabase, demo profiles must satisfy the `profiles.id → auth.users(id)` foreign key. Use `npm run db:seed -w server -- --demo` only after the corresponding `auth.users` rows exist (the demo accounts above already do in this project), or adapt the script for a fresh project.
+`--demo` first creates the synthetic Supabase Auth accounts with fixed UUIDs (`admin@skylab.local` and the three demo patients, password `demo123456`), then writes the demo profiles and bookings that reference them. The accounts satisfy the `profiles.id → auth.users(id)` foreign key and can actually sign in. Run `npm run db:demo-users` on its own to repair or recreate those auth rows later.
 
 ## Troubleshooting
 

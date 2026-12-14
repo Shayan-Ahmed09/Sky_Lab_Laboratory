@@ -14,6 +14,7 @@
     "db:seed": "tsx src/db/cli.ts seed",
     "db:sql": "tsx src/db/cli.ts emit-sql",
     "db:admin": "tsx src/db/cli.ts create-admin",
+    "db:demo-users": "tsx src/db/cli.ts demo-users",
     "db:reset": "tsx src/db/cli.ts reset"
   },
   "dependencies": {

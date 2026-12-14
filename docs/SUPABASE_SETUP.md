@@ -104,8 +104,9 @@ What happens:
   and both private storage buckets.
 - `db:seed --no-demo` adds the test catalogue, collection slots and settings.
   Synthetic demo bookings/reports are automatically skipped on Supabase because
-  they need matching `auth.users` rows. Pass `--demo` instead to write them once
-  those auth users exist (see [DEPLOYMENT.md](DEPLOYMENT.md)).
+  they need matching `auth.users` rows. Pass `--demo` instead: the command first
+  creates the demo auth accounts (password `demo123456`), then writes the demo
+  data that references them (see [DEPLOYMENT.md](DEPLOYMENT.md)).
 - If `ADMIN_EMAILS` is set, the seed logs that the administrator will be
   promoted after their first sign-in. It does not create a detached profile.
 

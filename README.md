@@ -14,7 +14,7 @@ The project is designed to run **with zero external configuration** for local ev
 - Marketing landing page with a real 3D hero scene.
 - Public test catalogue, category filters, search, preparation instructions and prices.
 - Public test detail pages. Booking always requires authentication.
-- Sign-in with Google (Supabase Auth) or the local development sign-in.
+- Sign-in with Google (Supabase Auth), email/password, or the local development sign-in. Patients can create their own account from the login page.
 
 ### Patient portal (`/dashboard`)
 - Dashboard with live counts, current booking, latest published report and recent results.
@@ -91,6 +91,8 @@ The login page shows one-click demo accounts when development sign-in is enabled
 
 You can also type any email in the form. New users are provisioned as patients. Demo data is synthetic and is only seeded outside production.
 
+On the Supabase deployment the demo accounts above sign in with the password `demo123456`, and the login page also offers **Create a patient account** so real patients can register themselves.
+
 ### Useful scripts
 
 | Command | Description |
@@ -104,6 +106,7 @@ You can also type any email in the form. New users are provisioned as patients. 
 | `npm run db:migrate` | Apply schema (and Supabase RLS policies when configured) |
 | `npm run db:seed` | Migrate + seed catalogue, slots, admins and demo data |
 | `npm run db:seed -w server -- --no-demo` | Seed without synthetic demo bookings/reports |
+| `npm run db:demo-users` | Create the demo Supabase Auth accounts (password `demo123456`) |
 | `npm run db:reset` | (development) Wipe and reseed with demo data |
 | `npm run db:admin -- you@example.com` | Provision an administrator profile |
 | `npm run db:sql` | Regenerate `supabase/migrations/20260101000000_init.sql` |

@@ -23,6 +23,7 @@
     "db:setup": "npm run db:migrate -w server && npm run db:seed -w server",
     "db:sql": "npm run db:sql -w server",
     "db:admin": "npm run db:admin -w server",
+    "db:demo-users": "npm run db:demo-users -w server",
     "start:server": "npm run start -w server"
   },
   "devDependencies": {

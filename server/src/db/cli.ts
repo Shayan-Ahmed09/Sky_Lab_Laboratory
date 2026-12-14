@@ -3,6 +3,7 @@ import path from 'node:path';
 import { getDb } from './adapter';
 import { runMigrations, truncateAll } from './migrate';
 import { seedAll, ensureProfile } from './seed';
+import { seedDemoAuthUsers } from './demo-users';
 import { SCHEMA_SQL } from './schema';
 import { PAYMENT_SCHEMA_SQL } from './schema';
 import { POLICIES_SQL } from './policies';
@@ -24,7 +25,20 @@ async function main(): Promise<void> {
         await runMigrations(db);
         const demo = !process.argv.includes('--no-demo');
         const forceDemo = process.argv.includes('--demo');
+        // Supabase profiles reference auth.users, so the demo accounts have to
+        // exist before seedAll writes the synthetic bookings and reports.
+        if (forceDemo && env.isSupabaseDb) {
+          await seedDemoAuthUsers();
+        }
         await seedAll(db, { demo, forceDemo });
+        break;
+      }
+      case 'demo-users': {
+        if (!env.isSupabaseDb) {
+          throw new Error('Demo auth users are only needed on Supabase; PGlite seeds profiles directly.');
+        }
+        await seedDemoAuthUsers();
+        logger.info('db', 'Demo auth users are ready (password: demo123456).');
         break;
       }
       case 'reset': {
@@ -90,6 +104,7 @@ Commands:
   seed                Migrate, then seed catalog, slots and demo data
   seed --no-demo      Migrate, then seed catalog, slots and admins only
   seed --demo         Same as seed, but also writes synthetic demo data on Supabase
+  demo-users          Create the demo Supabase Auth accounts (password: demo123456)
   reset               (development) Wipe and reseed with demo data
   create-admin EMAIL  Provision an administrator profile for an email
   emit-sql            Regenerate supabase/migrations/20260101000000_init.sql
