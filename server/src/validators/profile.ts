@@ -8,6 +8,17 @@ export const devLoginSchema = z
   })
   .strict();
 
+export const registerSchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email('Enter a valid email address.').max(200),
+    password: z
+      .string()
+      .min(6, 'Use a password with at least 6 characters.')
+      .max(72, 'Passwords can be at most 72 characters.'),
+    fullName: z.string().trim().min(2, 'Enter your full name.').max(120),
+  })
+  .strict();
+
 export const updateProfileSchema = z
   .object({
     fullName: strictText(2, 120, 'Full name').optional(),

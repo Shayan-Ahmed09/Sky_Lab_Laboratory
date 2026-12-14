@@ -25,6 +25,7 @@ interface AuthContextValue {
   signInDev: (email: string, fullName?: string) => Promise<User>;
   signInWithGoogle: (next?: string) => Promise<void>;
   signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
+  signUp: (email: string, password: string, fullName: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 }
@@ -217,6 +218,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [config],
   );
 
+  const signUp = useCallback(
+    async (email: string, password: string, fullName: string) => {
+      if (!config) throw new Error('SkyLab is still starting. Try again in a moment.');
+      if (config.authMode === 'supabase') {
+        await api.auth.register({
+          email: email.trim(),
+          password,
+          fullName: fullName.trim(),
+        });
+        await signInWithPassword(email, password);
+        return;
+      }
+      await signInDev(email, fullName);
+    },
+    [config, signInDev, signInWithPassword],
+  );
+
   const signOut = useCallback(async () => {
     const client = getSupabaseClient();
     if (config?.authMode === 'supabase' && client) {
@@ -242,10 +260,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInDev,
       signInWithGoogle,
       signInWithPassword,
+      signUp,
       signOut,
       refreshProfile,
     }),
-    [config, configError, user, profile, status, signInDev, signInWithGoogle, signInWithPassword, signOut, refreshProfile],
+    [config, configError, user, profile, status, signInDev, signInWithGoogle, signInWithPassword, signUp, signOut, refreshProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -35,6 +35,7 @@ export interface AppConfig {
   supabaseUrl?: string;
   supabaseAnonKey?: string;
   ai: { configured: boolean; provider: string; model: string | null };
+  authProviders?: { google: boolean };
   payment?: { gatewayConfigured: boolean; currency: string };
 }
 

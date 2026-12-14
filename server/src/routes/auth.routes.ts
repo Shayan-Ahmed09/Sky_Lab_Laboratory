@@ -4,11 +4,11 @@ import { forbidden, notFound } from '../lib/errors';
 import { authenticate } from '../middleware/auth';
 import { authLimiter } from '../middleware/rate-limit';
 import { validate } from '../middleware/validate';
-import { devLoginSchema } from '../validators/profile';
+import { devLoginSchema, registerSchema } from '../validators/profile';
 import { env } from '../config/env';
 import { getDb } from '../db/adapter';
 import { ensureProfile } from '../db/seed';
-import { devIdentityForEmail, signDevToken } from '../services/auth.service';
+import { devIdentityForEmail, registerPatient, signDevToken } from '../services/auth.service';
 import { getProfileWithDetails } from '../repositories/profile.repo';
 import type { Row } from '../db/adapter';
 
@@ -20,6 +20,37 @@ authRouter.get(
   asyncHandler(async (req, res) => {
     const profile = await getProfileWithDetails(getDb(), req.user!.id);
     ok(res, { user: req.user, profile });
+  }),
+);
+
+authRouter.post(
+  '/register',
+  authLimiter,
+  validate({ body: registerSchema }),
+  asyncHandler(async (req, res) => {
+    if (env.authMode !== 'supabase') {
+      throw notFound('Account registration requires Supabase Auth on this server.');
+    }
+    const { email, password, fullName } = req.body as {
+      email: string;
+      password: string;
+      fullName: string;
+    };
+
+    const userId = await registerPatient({ email, password, fullName });
+    const profile = await ensureProfile(getDb(), { id: userId, email, fullName });
+    const details = await getProfileWithDetails(getDb(), profile.id);
+
+    ok(res, {
+      user: {
+        id: profile.id,
+        email: profile.email,
+        fullName: profile.full_name,
+        role: profile.role,
+        avatarUrl: profile.avatar_url,
+      },
+      profile: details,
+    });
   }),
 );
 

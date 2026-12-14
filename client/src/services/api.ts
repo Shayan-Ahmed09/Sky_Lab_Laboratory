@@ -83,6 +83,11 @@ export const api = {
         '/auth/dev-login',
         { method: 'POST', body: { email, fullName } },
       ),
+    register: (input: { email: string; password: string; fullName: string }) =>
+      apiRequest<{ user: User; profile: Profile }>('/auth/register', {
+        method: 'POST',
+        body: input,
+      }),
   },
 
   profile: {

@@ -1,8 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../config/env';
-import { unauthorized } from '../lib/errors';
-
+import { conflict, unauthorized } from '../lib/errors';
 export interface Identity {
   id: string;
   email: string | null;
@@ -95,4 +94,75 @@ export function devIdentityForEmail(email: string, fullName?: string | null): Id
     fullName: fullName?.trim() || normalized.split('@')[0]!.replace(/[._-]+/g, ' '),
     avatarUrl: null,
   };
+}
+
+let supabaseAdminClient: SupabaseClient | null = null;
+
+function getSupabaseAdminClient(): SupabaseClient {
+  if (!env.supabaseUrl || !env.supabaseServiceKey) {
+    throw unauthorized('Account registration is not configured on this server.');
+  }
+  if (!supabaseAdminClient) {
+    supabaseAdminClient = createClient(env.supabaseUrl, env.supabaseServiceKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    });
+  }
+  return supabaseAdminClient;
+}
+
+/**
+ * Creates a patient account through the Supabase admin API.
+ *
+ * The email is marked confirmed so a new patient can sign in immediately; this
+ * deployment does not send transactional email. The role is never taken from
+ * the request, only from ADMIN_EMAILS inside ensureProfile().
+ */
+export async function registerPatient(input: {
+  email: string;
+  password: string;
+  fullName: string;
+}): Promise<string> {
+  const { data, error } = await getSupabaseAdminClient().auth.admin.createUser({
+    email: input.email,
+    password: input.password,
+    email_confirm: true,
+    user_metadata: { full_name: input.fullName },
+  });
+
+  if (error) {
+    if (/already|exists|duplicate/i.test(error.message)) {
+      throw conflict('An account with this email address already exists. Sign in instead.');
+    }
+    throw unauthorized(error.message || 'Registration failed. Please try again.');
+  }
+  if (!data.user) throw unauthorized('Registration failed. Please try again.');
+
+  return data.user.id;
+}
+
+interface AuthProviders {
+  google: boolean;
+}
+
+let providersCache: { value: AuthProviders; at: number } | null = null;
+
+/** Which external Supabase Auth providers are currently enabled. */
+export async function enabledAuthProviders(): Promise<AuthProviders> {
+  if (env.authMode !== 'supabase' || !env.supabaseUrl || !env.supabaseAnonKey) {
+    return { google: false };
+  }
+  if (providersCache && Date.now() - providersCache.at < 5 * 60_000) {
+    return providersCache.value;
+  }
+  try {
+    const response = await fetch(`${env.supabaseUrl}/auth/v1/settings`, {
+      headers: { apikey: env.supabaseAnonKey },
+    });
+    const settings = (await response.json()) as { external?: { google?: boolean } };
+    const value: AuthProviders = { google: Boolean(settings.external?.google) };
+    providersCache = { value, at: Date.now() };
+    return value;
+  } catch {
+    return { google: false };
+  }
 }

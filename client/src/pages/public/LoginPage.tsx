@@ -27,7 +27,7 @@ const demoAccounts = [
 ];
 
 export default function LoginPage() {
-  const { status, user, config, signInDev, signInWithGoogle, signInWithPassword } = useAuth();
+  const { status, user, config, signInDev, signInWithGoogle, signInWithPassword, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const nextParam = new URLSearchParams(location.search).get('next');
@@ -36,6 +36,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,6 +88,31 @@ export default function LoginPage() {
             ? caught.message
             : 'Sign-in failed. Please try again.';
       setError(message);
+      setLoading(false);
+    }
+  };
+
+  const submitSignUp = async () => {
+    const targetEmail = email.trim();
+    const name = fullName.trim();
+    if (name.length < 2) {
+      setError('Enter your full name so it can appear on your reports.');
+      return;
+    }
+    if (!targetEmail.includes('@')) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('Use a password with at least 6 characters.');
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    try {
+      await signUp(targetEmail, password, name);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not create your account. Please try again.');
       setLoading(false);
     }
   };
@@ -179,13 +205,29 @@ export default function LoginPage() {
 
             {config?.authMode === 'supabase' ? (
               <div className="mt-7">
+                {mode === 'signup' && (
+                  <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-brand-800">
+                    New patient accounts are created instantly and can book a home collection straight away.
+                  </div>
+                )}
                 <form
                   className="space-y-4"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void submitPassword();
+                    if (mode === 'signup') void submitSignUp();
+                    else void submitPassword();
                   }}
                 >
+                  {mode === 'signup' && (
+                    <Input
+                      label="Full name"
+                      type="text"
+                      autoComplete="name"
+                      placeholder="As it should appear on your reports"
+                      value={fullName}
+                      onChange={(event) => setFullName(event.target.value)}
+                    />
+                  )}
                   <Input
                     label="Email address"
                     type="email"
@@ -197,8 +239,8 @@ export default function LoginPage() {
                   <Input
                     label="Password"
                     type="password"
-                    autoComplete="current-password"
-                    placeholder="Your account password"
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    placeholder={mode === 'signup' ? 'At least 6 characters' : 'Your account password'}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                   />
@@ -206,28 +248,46 @@ export default function LoginPage() {
                     type="submit"
                     size="lg"
                     className="w-full"
-                    loading={loading && Boolean(password)}
+                    loading={loading}
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
-                    Sign in
+                    {mode === 'signup' ? 'Create account' : 'Sign in'}
                   </Button>
                 </form>
 
-                <div className="my-5 flex items-center gap-3">
-                  <span className="h-px flex-1 bg-navy-100" />
-                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-navy-300">or</span>
-                  <span className="h-px flex-1 bg-navy-100" />
-                </div>
+                <p className="mt-3 text-center text-[12px] text-navy-500">
+                  {mode === 'signup' ? 'Already have an account?' : 'New to SkyLab?'}{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode(mode === 'signup' ? 'signin' : 'signup');
+                      setError(null);
+                    }}
+                    className="font-semibold text-brand-700 hover:text-brand-800"
+                  >
+                    {mode === 'signup' ? 'Sign in' : 'Create a patient account'}
+                  </button>
+                </p>
 
-                <button
-                  type="button"
-                  onClick={() => void google()}
-                  disabled={loading}
-                  className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-200 bg-white text-[14px] font-semibold text-navy-800 shadow-sm transition hover:border-navy-300 hover:bg-navy-50 disabled:opacity-60"
-                >
-                  <GoogleIcon />
-                  Continue with Google
-                </button>
+                {mode === 'signin' && config.authProviders?.google && (
+                  <>
+                    <div className="my-5 flex items-center gap-3">
+                      <span className="h-px flex-1 bg-navy-100" />
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-navy-300">or</span>
+                      <span className="h-px flex-1 bg-navy-100" />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void google()}
+                      disabled={loading}
+                      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-200 bg-white text-[14px] font-semibold text-navy-800 shadow-sm transition hover:border-navy-300 hover:bg-navy-50 disabled:opacity-60"
+                    >
+                      <GoogleIcon />
+                      Continue with Google
+                    </button>
+                  </>
+                )}
                 <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-navy-400">
                   <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
                   SkyLab never receives your password. Authentication is handled by Supabase Auth, and new
