@@ -38,6 +38,7 @@ const envSchema = z.object({
   // New Supabase key names, accepted alongside the legacy aliases above.
   SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
   SUPABASE_SECRET_KEY: z.string().optional(),
+  SUPABASE_JWKS_URL: z.string().url().optional().or(z.literal('')),
   SUPABASE_STORAGE_BUCKET: z.string().default('medical-reports'),
 
   AUTH_DEV_MODE: booleanish,
@@ -128,6 +129,7 @@ function buildEnv() {
     supabaseUrl,
     supabaseAnonKey,
     supabaseServiceKey,
+    supabaseJwksUrl: raw.SUPABASE_JWKS_URL || undefined,
     storageBucket: raw.SUPABASE_STORAGE_BUCKET,
     authMode,
     devAuthEnabled,

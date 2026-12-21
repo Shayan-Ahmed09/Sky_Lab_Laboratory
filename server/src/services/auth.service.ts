@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from 'jose';
+import { SignJWT, createRemoteJWKSet, jwtVerify } from 'jose';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../config/env';
 import { badRequest, conflict, serviceUnavailable, unauthorized } from '../lib/errors';
@@ -53,13 +53,61 @@ async function verifyDevToken(token: string): Promise<Identity | null> {
   }
 }
 
+let supabaseJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+
+function getSupabaseJwks() {
+  if (!supabaseJwks && env.supabaseUrl) {
+    const base = env.supabaseUrl.replace(/\/$/, '');
+    const url = env.supabaseJwksUrl || `${base}/auth/v1/.well-known/jwks.json`;
+    supabaseJwks = createRemoteJWKSet(new URL(url), {
+      cooldownDuration: 300_000,
+      cacheMaxAge: 600_000,
+    });
+  }
+  return supabaseJwks;
+}
+
+async function verifySupabaseToken(token: string): Promise<Identity | null> {
+  if (!env.supabaseUrl) return null;
+  const jwks = getSupabaseJwks();
+  if (!jwks) return null;
+  try {
+    const base = env.supabaseUrl.replace(/\/$/, '');
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer: `${base}/auth/v1`,
+      audience: 'authenticated',
+    });
+    if (!payload.sub) return null;
+    const metadata = (payload.user_metadata ?? {}) as Record<string, unknown>;
+    return {
+      id: payload.sub,
+      email: typeof payload.email === 'string' ? payload.email : null,
+      fullName:
+        (typeof metadata.full_name === 'string' && metadata.full_name) ||
+        (typeof metadata.name === 'string' && metadata.name) ||
+        null,
+      avatarUrl:
+        (typeof metadata.avatar_url === 'string' && metadata.avatar_url) ||
+        (typeof metadata.picture === 'string' && metadata.picture) ||
+        null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Trusted identity resolution. The browser never supplies its own user id or
  * role: the token is verified here and the profile (and role) is read from the
- * database afterwards.
+ * database afterwards. Supabase access tokens are verified locally against the
+ * project JWKS (cached per instance) to avoid an Auth round-trip on every API
+ * request; legacy tokens fall back to the Auth server.
  */
 export async function resolveIdentity(token: string): Promise<Identity> {
   if (env.authMode === 'supabase') {
+    const verified = await verifySupabaseToken(token);
+    if (verified) return verified;
+
     const { data, error } = await getSupabaseAuthClient().auth.getUser(token);
     if (error || !data.user) {
       throw unauthorized('Your sign-in session is invalid or has expired. Please sign in again.');
