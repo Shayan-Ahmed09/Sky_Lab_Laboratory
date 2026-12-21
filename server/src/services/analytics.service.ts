@@ -2,12 +2,9 @@ import { getDb } from '../db/adapter';
 import type { Row } from '../db/adapter';
 import type { AuthUser } from '../types/express';
 import {
-  adminCharts,
-  adminOverview,
-  adminTestOptions,
+  adminAnalyticsBundle,
   patientDashboardCounts,
   patientPublishedResults,
-  reportStatusCounts,
 } from '../repositories/analytics.repo';
 
 export type ResultPoint = {
@@ -108,12 +105,5 @@ export async function getPatientAnalytics(actor: AuthUser) {
 }
 
 export async function getAdminAnalytics() {
-  const db = getDb();
-  const [overview, charts, testOptions, reportStatus] = await Promise.all([
-    adminOverview(db),
-    adminCharts(db),
-    adminTestOptions(db),
-    reportStatusCounts(db),
-  ]);
-  return { overview, charts, test_options: testOptions, report_status: reportStatus };
+  return adminAnalyticsBundle(getDb());
 }

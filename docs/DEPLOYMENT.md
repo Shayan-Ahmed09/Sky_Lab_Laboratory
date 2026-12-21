@@ -6,7 +6,7 @@ SkyLab runs as a single **Vercel** project:
 | --- | --- | --- |
 | SPA | Vercel static output (`client/dist`) | Built by `npm run build -w client` |
 | API | Vercel serverless function (`api/index.mjs`) | Wraps the Express app from `server/dist/vercel.js` |
-| Database | Supabase Postgres | Session pooler connection string in `DATABASE_URL` |
+| Database | Supabase Postgres | Transaction pooler connection string in `DATABASE_URL` |
 | Auth | Supabase Auth | Email/password and (optionally) Google |
 | Files | Supabase Storage | Private `medical-reports` and `payment-receipts` buckets |
 
@@ -37,7 +37,8 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 | Variable | Purpose |
 | --- | --- |
 | `NODE_ENV` | `production` |
-| `DATABASE_URL` | Supabase **Session pooler** URI (`...pooler.supabase.com:5432/postgres`) |
+| `DATABASE_URL` | Supabase **Transaction pooler** URI (`...pooler.supabase.com:6543/postgres`). Do not use the session pooler (`5432`) on serverless — it caps clients at 15. |
+| `PG_POOL_MAX` | Optional. Max connections per serverless instance (default `2` on Vercel). |
 | `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Publishable key (also used by the browser) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret.** Server only. |

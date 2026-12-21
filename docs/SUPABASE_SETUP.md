@@ -22,13 +22,19 @@ are present in the root `.env`.
 Open the project, click **Connect** (or **Project Settings -> Database ->
 Connection string**) and select **URI**.
 
-Use the **Session pooler** URI when your network does not support IPv6. The
-direct `db.<project-ref>.supabase.co` host is IPv6-only on many projects. The
-session pooler works for migrations and normal API traffic:
+Use the **Transaction pooler** URI (port `6543`). Serverless functions scale
+horizontally and each instance opens database connections; the session pooler
+(port `5432`) caps concurrent clients at 15 per project and can reject requests
+with `EMAXCONNSESSION`. The transaction pooler is built for serverless traffic
+and works for the API and the migration script:
 
 ```text
-postgresql://postgres.<project-ref>:[YOUR-PASSWORD]@aws-0-<region>.pooler.supabase.com:5432/postgres
+postgresql://postgres.<project-ref>:[YOUR-PASSWORD]@aws-0-<region>.pooler.supabase.com:6543/postgres
 ```
+
+The direct `db.<project-ref>.supabase.co` host is IPv6-only on many projects.
+If your network does not support IPv6, the transaction pooler URI is the right
+choice.
 
 Replace `[YOUR-PASSWORD]` with the database password. If the password contains
 characters such as `@`, `#`, `/` or `:`, percent-encode them (`@` becomes
@@ -66,7 +72,7 @@ NODE_ENV=development
 CLIENT_ORIGIN=http://localhost:5173
 APP_URL=http://localhost:5000
 
-DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+DATABASE_URL=postgresql://postgres.<project-ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
 SUPABASE_URL=https://<project-ref>.supabase.co
 SUPABASE_ANON_KEY=<publishable-or-anon-key>
 SUPABASE_SERVICE_ROLE_KEY=<secret-or-service-role-key>
@@ -221,7 +227,8 @@ Supabase keys empty. With no Supabase configuration the app returns to PGlite in
 | Symptom | Fix |
 | --- | --- |
 | `password authentication failed` | Re-copy the connection string and percent-encode the database password. |
-| `getaddrinfo ENOTFOUND` or a timeout on `db.<ref>.supabase.co` | Use the **Session pooler** URI instead of the direct connection. |
+| `getaddrinfo ENOTFOUND` or a timeout on `db.<ref>.supabase.co` | Use the **Transaction pooler** URI (port `6543`) instead of the direct connection. |
+| `EMAXCONNSESSION max clients reached in session mode` | Switch `DATABASE_URL` to the **Transaction pooler** (port `6543`). `PG_POOL_MAX` (default `2` on Vercel) limits connections per function instance. |
 | `self-signed certificate` / SSL error | Set `DATABASE_SSL=true`; non-local URLs already enable SSL by default. |
 | `relation "auth.users" does not exist` | The connection is not a Supabase database, or you used the wrong database/user. |
 | Policies fail during migration | Run the generated SQL in **SQL Editor** as the project owner, then run `npm run db:migrate` again. |

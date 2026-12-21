@@ -248,7 +248,7 @@ Copy `.env.example` to `.env` in the repository root. Vite reads the same file (
 
 ## 6. Production deployment with Supabase
 
-1. **Create a Supabase project** and copy the project URL, anon/publishable key and service-role/secret key. Use the **Session pooler** connection string if the direct database host is not reachable on your network.
+1. **Create a Supabase project** and copy the project URL, anon/publishable key and service-role/secret key. Use the **Transaction pooler** connection string (port `6543`) for serverless deployments; it avoids the session pooler's 15-client limit.
 2. **Database.** Put the connection string in `DATABASE_URL`. Apply the schema:
    ```bash
    npm run db:migrate        # applies schema, RLS policies, auth trigger and private buckets

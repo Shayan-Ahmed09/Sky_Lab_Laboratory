@@ -17,29 +17,56 @@ export interface Db extends Queryable {
   close(): Promise<void>;
 }
 
+function isPoolerBusy(error: unknown): boolean {
+  const candidate = error as { code?: string; message?: string } | undefined;
+  return candidate?.code === 'XX000' && /max clients reached/i.test(candidate?.message ?? '');
+}
+
+async function withPoolerRetry<T>(task: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await task();
+    } catch (error) {
+      lastError = error;
+      if (!isPoolerBusy(error) || attempt === 2) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
+    }
+  }
+  throw lastError;
+}
+
 class PostgresDb implements Db {
   mode = 'postgres' as const;
   private pool: Pool;
 
   constructor(connectionString: string, useSsl: boolean) {
+    // Serverless functions scale horizontally, while Supabase's session pooler
+    // caps clients per project. Keep each instance small and release idle
+    // connections quickly so concurrent invocations do not exhaust the pool.
+    const serverless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+    const configuredMax = Number(process.env.PG_POOL_MAX ?? (serverless ? 2 : 10));
+    const max = Number.isFinite(configuredMax) && configuredMax > 0 ? Math.floor(configuredMax) : serverless ? 2 : 10;
     this.pool = new Pool({
       connectionString,
       ssl: useSsl ? { rejectUnauthorized: false } : undefined,
-      max: 10,
+      max,
+      idleTimeoutMillis: serverless ? 5000 : 10000,
+      connectionTimeoutMillis: 15000,
     });
   }
 
   async query<T = Row>(sql: string, params: unknown[] = []): Promise<T[]> {
-    const result = await this.pool.query(sql, params);
+    const result = await withPoolerRetry(() => this.pool.query(sql, params));
     return result.rows as T[];
   }
 
   async exec(sql: string): Promise<void> {
-    await this.pool.query(sql);
+    await withPoolerRetry(() => this.pool.query(sql));
   }
 
   async transaction<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
-    const client: PoolClient = await this.pool.connect();
+    const client: PoolClient = await withPoolerRetry(() => this.pool.connect());
     try {
       await client.query('BEGIN');
       const q: Queryable = {
