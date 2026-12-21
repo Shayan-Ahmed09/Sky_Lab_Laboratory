@@ -1,7 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../config/env';
-import { conflict, unauthorized } from '../lib/errors';
+import { badRequest, conflict, serviceUnavailable, unauthorized } from '../lib/errors';
 export interface Identity {
   id: string;
   email: string | null;
@@ -138,6 +138,49 @@ export async function registerPatient(input: {
   if (!data.user) throw unauthorized('Registration failed. Please try again.');
 
   return data.user.id;
+}
+
+/**
+ * Changes a Supabase-managed account password. The current password is
+ * verified with the anon key (never trusted from the client), then the
+ * service-role client sets the new password. Dev-mode accounts have no
+ * password store and receive a clear, user-facing explanation.
+ */
+export async function changePassword(
+  user: { id: string; email: string | null },
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  if (
+    env.authMode !== 'supabase' ||
+    !env.supabaseUrl ||
+    !env.supabaseAnonKey ||
+    !env.supabaseServiceKey
+  ) {
+    throw badRequest(
+      'Password changes are available only for accounts managed by SkyLab cloud sign-in. This local development deployment uses a temporary signed session.',
+    );
+  }
+  if (!user.email) {
+    throw badRequest('Your account does not have an email address on file.');
+  }
+  const { error: verifyError } = await getSupabaseAuthClient().auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+  if (verifyError) {
+    if (/invalid login credentials|invalid_grant/i.test(verifyError.message)) {
+      throw badRequest('Your current password is incorrect.');
+    }
+    throw badRequest('Your current password could not be verified. Please try again.');
+  }
+  const { error: updateError } = await getSupabaseAdminClient().auth.admin.updateUserById(
+    user.id,
+    { password: newPassword },
+  );
+  if (updateError) {
+    throw serviceUnavailable('Your password could not be updated right now. Please try again.');
+  }
 }
 
 interface AuthProviders {

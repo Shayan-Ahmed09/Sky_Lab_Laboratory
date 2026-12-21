@@ -30,11 +30,9 @@ export interface AppConfig {
   authMode: 'dev' | 'supabase';
   storageMode: 'local' | 'supabase';
   demoMode: boolean;
-  aiEnabled: boolean;
   maxUploadMb: number;
   supabaseUrl?: string;
   supabaseAnonKey?: string;
-  ai: { configured: boolean; provider: string; model: string | null };
   authProviders?: { google: boolean };
   payment?: { gatewayConfigured: boolean; currency: string };
 }
@@ -135,9 +133,6 @@ export interface ReportSummary {
   booking_id: string;
   booking_reference: string;
   collection_date?: string;
-  has_ai_explanation: boolean;
-  has_ai_draft?: boolean;
-  has_ai_approved?: boolean;
   result_count?: number;
   test_names?: string[];
   categories?: string[];
@@ -300,23 +295,9 @@ export interface ReportResult {
   sort_order: number;
 }
 
-export interface AiExplanation {
-  summary: string;
-  observations: string[];
-  out_of_range_explanations: string[];
-  limitations: string[];
-  suggested_questions_for_the_doctor: string[];
-  medical_disclaimer: string;
-}
-
 export interface ReportDetail extends ReportSummary {
   status: string;
   storage_path?: string;
-  ai_draft: AiExplanation | null;
-  ai_approved: AiExplanation | null;
-  ai_provider: string | null;
-  ai_model: string | null;
-  ai_generated_at: string | null;
   results: ReportResult[];
   window_label?: string;
   file_size: number;
@@ -410,15 +391,24 @@ export interface PatientAnalytics {
 
 export interface AdminOverview {
   total_patients: number;
+  total_tests: number;
+  active_tests: number;
   total_bookings: number;
   pending_bookings: number;
   approved_appointments: number;
+  confirmed_bookings: number;
+  completed_bookings: number;
+  cancelled_bookings: number;
+  rejected_bookings: number;
   todays_collections: number;
   samples_collected: number;
   tests_processing: number;
   reports_awaiting_publication: number;
+  pending_reports: number;
   reports_awaiting_upload: number;
   published_reports: number;
+  total_reports: number;
+  payments_awaiting_verification: number;
   todays_schedule: Array<{
     id: string;
     reference: string;
@@ -439,6 +429,34 @@ export interface AdminOverview {
     window_label: string;
     created_at: string;
     test_names: string | null;
+  }>;
+  recent_bookings: Array<{
+    id: string;
+    reference: string;
+    status: BookingStatus;
+    patient_name: string;
+    city: string;
+    collection_date: string;
+    window_label: string;
+    created_at: string;
+    test_names: string | null;
+  }>;
+  recent_patients: Array<{
+    id: string;
+    full_name: string;
+    email: string | null;
+    city: string | null;
+    created_at: string;
+  }>;
+  recent_reports: Array<{
+    id: string;
+    version: number;
+    status: string;
+    file_name: string;
+    published_at: string | null;
+    created_at: string;
+    patient_name: string;
+    booking_reference: string;
   }>;
 }
 
@@ -479,6 +497,7 @@ export interface AdminPatient {
   date_of_birth?: string | null;
   address_line?: string | null;
   city: string | null;
+  emergency_contact?: string | null;
   bookings_count: number;
   published_reports: number;
   last_booking_at: string | null;

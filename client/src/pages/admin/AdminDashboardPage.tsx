@@ -17,22 +17,33 @@ import {
 } from 'recharts';
 import {
   ArrowRight,
-  BrainCircuit,
   CalendarCheck2,
   CalendarDays,
+  CheckCircle2,
   ClipboardList,
   Clock3,
+  FileText,
   FileWarning,
   FlaskConical,
+  ListChecks,
   Microscope,
+  Settings,
   Sparkles,
   TrendingUp,
   Users,
+  Wallet,
+  XCircle,
 } from 'lucide-react';
 import { api } from '@/services/api';
-import { BookingStatusBadge } from '@/components/domain/StatusBadge';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
-import { cn, formatDate, formatDateTime, titleCase } from '@/lib/utils';
+import { BookingStatusBadge, ReportStatusBadge } from '@/components/domain/StatusBadge';
+import {
+  EmptyState,
+  ErrorState,
+  SectionLoader,
+  Skeleton,
+  SkeletonTable,
+} from '@/components/ui/Feedback';
+import { cn, formatDate, formatDateTime, initials, titleCase } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
 
 const STATUS_COLORS: Record<string, string> = {
@@ -50,11 +61,11 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function AdminDashboardPage() {
   const analyticsQuery = useQuery({ queryKey: ['admin', 'analytics'], queryFn: () => api.admin.analytics() });
-  const aiQuery = useQuery({ queryKey: ['admin', 'ai-status'], queryFn: () => api.admin.aiStatus() });
 
   const data = analyticsQuery.data;
   const overview = data?.overview;
   const charts = data?.charts;
+  const loading = analyticsQuery.isLoading;
 
   if (analyticsQuery.isError) {
     return (
@@ -69,9 +80,51 @@ export default function AdminDashboardPage() {
   const primaryStats = [
     { label: 'Pending review', value: overview?.pending_bookings ?? 0, icon: ClipboardList, tone: 'bg-amber-50 text-amber-600', href: '/admin/bookings?status=pending_review' },
     { label: "Today's collections", value: overview?.todays_collections ?? 0, icon: CalendarCheck2, tone: 'bg-sky-50 text-sky-600', href: '/admin/bookings' },
-    { label: 'Reports to publish', value: overview?.reports_awaiting_publication ?? 0, icon: FileWarning, tone: 'bg-indigo-50 text-indigo-600', href: '/admin/reports' },
+    { label: 'Reports to publish', value: overview?.pending_reports ?? 0, icon: FileWarning, tone: 'bg-indigo-50 text-indigo-600', href: '/admin/reports' },
     { label: 'Published reports', value: overview?.published_reports ?? 0, icon: FlaskConical, tone: 'bg-emerald-50 text-emerald-600', href: '/admin/reports?status=published' },
   ];
+
+  const secondaryStats = [
+    { label: 'Total patients', value: overview?.total_patients ?? 0, icon: Users },
+    { label: 'Total tests', value: overview?.total_tests ?? 0, icon: FlaskConical },
+    { label: 'Total bookings', value: overview?.total_bookings ?? 0, icon: ClipboardList },
+    { label: 'Confirmed bookings', value: overview?.confirmed_bookings ?? 0, icon: CheckCircle2 },
+    { label: 'Completed bookings', value: overview?.completed_bookings ?? 0, icon: Microscope },
+    { label: 'Cancelled bookings', value: overview?.cancelled_bookings ?? 0, icon: XCircle },
+    { label: 'Awaiting report upload', value: overview?.reports_awaiting_upload ?? 0, icon: FileWarning },
+    { label: 'Samples handled', value: overview?.samples_collected ?? 0, icon: Microscope },
+  ];
+
+  const pendingTasks = [
+    {
+      label: 'Booking requests awaiting review',
+      count: overview?.pending_bookings ?? 0,
+      href: '/admin/bookings?status=pending_review',
+      icon: ClipboardList,
+      tone: 'bg-amber-50 text-amber-700',
+    },
+    {
+      label: 'Reports waiting for publication',
+      count: overview?.pending_reports ?? 0,
+      href: '/admin/reports',
+      icon: FileWarning,
+      tone: 'bg-indigo-50 text-indigo-700',
+    },
+    {
+      label: 'Processed bookings without a report',
+      count: overview?.reports_awaiting_upload ?? 0,
+      href: '/admin/bookings?status=report_ready',
+      icon: FileText,
+      tone: 'bg-sky-50 text-sky-700',
+    },
+    {
+      label: 'Payments awaiting verification',
+      count: overview?.payments_awaiting_verification ?? 0,
+      href: '/admin/payments',
+      icon: Wallet,
+      tone: 'bg-emerald-50 text-emerald-700',
+    },
+  ].filter((task) => task.count > 0);
 
   return (
     <div className="space-y-6">
@@ -91,18 +144,6 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {aiQuery.data && !aiQuery.data.configured && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11.5px] leading-relaxed text-amber-900">
-          <BrainCircuit className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            <strong className="font-semibold">AI assistance is not configured.</strong> You can still enter structured
-            results and publish reports; patients will see the official file and values without an AI explanation. Add
-            <code className="mx-1 rounded bg-amber-100 px-1 py-0.5 text-[10px]">AI_API_KEY</code>
-            and <code className="mx-1 rounded bg-amber-100 px-1 py-0.5 text-[10px]">AI_MODEL</code> to enable drafts.
-          </span>
-        </div>
-      )}
-
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {primaryStats.map((stat, index) => (
           <motion.div key={stat.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}>
@@ -111,7 +152,7 @@ export default function AdminDashboardPage() {
                 <stat.icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                {analyticsQuery.isLoading ? <Skeleton className="h-6 w-10" /> : <span className="block font-display text-[23px] font-extrabold leading-none text-navy-950">{stat.value}</span>}
+                {loading ? <Skeleton className="h-6 w-10" /> : <span className="block font-display text-[23px] font-extrabold leading-none text-navy-950">{stat.value}</span>}
                 <span className="mt-1 block truncate text-[11.5px] font-medium text-navy-400">{stat.label}</span>
               </span>
               <ArrowRight className="h-4 w-4 shrink-0 text-navy-200 transition group-hover:text-brand-500" />
@@ -120,18 +161,17 @@ export default function AdminDashboardPage() {
         ))}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { label: 'Total patients', value: overview?.total_patients ?? 0, icon: Users },
-          { label: 'Total bookings', value: overview?.total_bookings ?? 0, icon: ClipboardList },
-          { label: 'Samples handled', value: overview?.samples_collected ?? 0, icon: Microscope },
-          { label: 'Awaiting report upload', value: overview?.reports_awaiting_upload ?? 0, icon: FileWarning },
-        ].map((stat) => (
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {secondaryStats.map((stat) => (
           <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-white/70 px-4 py-3">
             <stat.icon className="h-4 w-4 text-navy-300" />
-            <div>
-              <p className="font-display text-[17px] font-extrabold leading-none text-navy-900">{stat.value}</p>
-              <p className="mt-0.5 text-[10px] font-medium text-navy-400">{stat.label}</p>
+            <div className="min-w-0">
+              {loading ? (
+                <Skeleton className="h-4 w-8" />
+              ) : (
+                <p className="font-display text-[17px] font-extrabold leading-none text-navy-900">{stat.value}</p>
+              )}
+              <p className="mt-0.5 truncate text-[10px] font-medium text-navy-400">{stat.label}</p>
             </div>
           </div>
         ))}
@@ -148,7 +188,7 @@ export default function AdminDashboardPage() {
             </div>
           </div>
           <div className="mt-4 h-[230px]">
-            {analyticsQuery.isLoading ? (
+            {loading ? (
               <Skeleton className="h-full w-full rounded-xl" />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -178,7 +218,7 @@ export default function AdminDashboardPage() {
           <h2 className="text-[13px] font-bold text-navy-900">Booking status mix</h2>
           <p className="mt-0.5 text-[10.5px] text-navy-400">All recorded bookings</p>
           <div className="mt-2 h-[230px]">
-            {analyticsQuery.isLoading ? (
+            {loading ? (
               <Skeleton className="h-full w-full rounded-xl" />
             ) : (charts?.bookingsByStatus.length ?? 0) === 0 ? (
               <EmptyState title="No bookings yet" description="Status distribution appears once bookings are created." />
@@ -219,6 +259,64 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+        <div className="surface overflow-hidden">
+          <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+                <ListChecks className="h-4 w-4 text-amber-500" /> Pending tasks
+              </h2>
+              <p className="mt-0.5 text-[10.5px] text-navy-400">Work that needs attention across the laboratory</p>
+            </div>
+          </div>
+          {loading ? (
+            <SectionLoader label="Checking the queue…" />
+          ) : pendingTasks.length === 0 ? (
+            <EmptyState icon={<Sparkles className="h-5 w-5" />} title="Everything is up to date" description="No bookings, reports or payments are waiting for action." className="py-10" />
+          ) : (
+            <div className="divide-y divide-navy-100">
+              {pendingTasks.map((task) => (
+                <Link key={task.label} to={task.href} className="flex items-center gap-3 px-5 py-3 transition hover:bg-navy-50/60">
+                  <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-lg', task.tone)}>
+                    <task.icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-[11.5px] font-semibold text-navy-800">{task.label}</span>
+                  <span className="rounded-full bg-navy-100 px-2 py-0.5 text-[10px] font-bold text-navy-700">{task.count}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 text-navy-300" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="surface p-5">
+          <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+            <Settings className="h-4 w-4 text-brand-500" /> Quick actions
+          </h2>
+          <p className="mt-0.5 text-[10.5px] text-navy-400">Jump to the most common administrative workflows</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <Link to="/admin/bookings?status=pending_review" className={navButtonClass('outline', 'justify-center text-[11px]')}>
+              <ClipboardList className="h-3.5 w-3.5" /> Review bookings
+            </Link>
+            <Link to="/admin/reports" className={navButtonClass('outline', 'justify-center text-[11px]')}>
+              <FileWarning className="h-3.5 w-3.5" /> Report pipeline
+            </Link>
+            <Link to="/admin/tests" className={navButtonClass('outline', 'justify-center text-[11px]')}>
+              <FlaskConical className="h-3.5 w-3.5" /> Manage tests
+            </Link>
+            <Link to="/admin/patients" className={navButtonClass('outline', 'justify-center text-[11px]')}>
+              <Users className="h-3.5 w-3.5" /> Patient directory
+            </Link>
+            <Link to="/admin/payments" className={navButtonClass('outline', 'justify-center text-[11px]')}>
+              <Wallet className="h-3.5 w-3.5" /> Payments
+            </Link>
+            <Link to="/admin/audit" className={navButtonClass('outline', 'justify-center text-[11px]')}>
+              <Clock3 className="h-3.5 w-3.5" /> Activity log
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="surface overflow-hidden">
           <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
@@ -230,8 +328,8 @@ export default function AdminDashboardPage() {
             </div>
             <Link to="/admin/bookings" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">All bookings</Link>
           </div>
-          {analyticsQuery.isLoading ? (
-            <div className="space-y-2 p-4">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-12 w-full" />)}</div>
+          {loading ? (
+            <SkeletonTable rows={3} columns={3} />
           ) : (overview?.todays_schedule.length ?? 0) === 0 ? (
             <EmptyState icon={<CalendarDays className="h-5 w-5" />} title="No collections today" description="Approved visits for today will appear here." className="py-10" />
           ) : (
@@ -264,8 +362,8 @@ export default function AdminDashboardPage() {
             </div>
             <Link to="/admin/bookings?status=pending_review" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">Review queue</Link>
           </div>
-          {analyticsQuery.isLoading ? (
-            <div className="space-y-2 p-4">{[0, 1, 2].map((key) => <Skeleton key={key} className="h-12 w-full" />)}</div>
+          {loading ? (
+            <SkeletonTable rows={3} columns={3} />
           ) : (overview?.pending_queue.length ?? 0) === 0 ? (
             <EmptyState icon={<Sparkles className="h-5 w-5" />} title="Review queue is clear" description="New booking requests will appear here." className="py-10" />
           ) : (
@@ -291,12 +389,106 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
+      <div className="grid gap-5 xl:grid-cols-3">
+        <div className="surface overflow-hidden xl:col-span-1">
+          <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+                <ClipboardList className="h-4 w-4 text-brand-500" /> Recent bookings
+              </h2>
+              <p className="mt-0.5 text-[10.5px] text-navy-400">Latest collection requests</p>
+            </div>
+            <Link to="/admin/bookings" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">View all</Link>
+          </div>
+          {loading ? (
+            <SkeletonTable rows={4} columns={3} />
+          ) : (overview?.recent_bookings.length ?? 0) === 0 ? (
+            <EmptyState title="No bookings yet" description="New booking requests will appear here." className="py-8" />
+          ) : (
+            <div className="divide-y divide-navy-100">
+              {overview?.recent_bookings.map((item) => (
+                <Link key={item.id} to={`/admin/bookings/${item.id}`} className="flex items-center gap-3 px-5 py-2.5 transition hover:bg-navy-50/60">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11.5px] font-semibold text-navy-900">{item.patient_name}</p>
+                    <p className="truncate text-[9.5px] text-navy-400">{item.reference} · {formatDate(item.collection_date)}</p>
+                  </div>
+                  <BookingStatusBadge status={item.status} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="surface overflow-hidden xl:col-span-1">
+          <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+                <Users className="h-4 w-4 text-brand-500" /> Recent patients
+              </h2>
+              <p className="mt-0.5 text-[10.5px] text-navy-400">Newest registered accounts</p>
+            </div>
+            <Link to="/admin/patients" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">View all</Link>
+          </div>
+          {loading ? (
+            <SkeletonTable rows={4} columns={2} />
+          ) : (overview?.recent_patients.length ?? 0) === 0 ? (
+            <EmptyState title="No patients yet" description="Patient accounts appear here after sign-up." className="py-8" />
+          ) : (
+            <div className="divide-y divide-navy-100">
+              {overview?.recent_patients.map((patient) => (
+                <Link key={patient.id} to={`/admin/patients/${patient.id}`} className="flex items-center gap-3 px-5 py-2.5 transition hover:bg-navy-50/60">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-indigo-500 text-[10px] font-bold text-white">
+                    {initials(patient.full_name)}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11.5px] font-semibold text-navy-900">{patient.full_name}</p>
+                    <p className="truncate text-[9.5px] text-navy-400">{patient.email ?? '—'}{patient.city ? ` · ${patient.city}` : ''}</p>
+                  </div>
+                  <span className="shrink-0 text-[9px] text-navy-300">{formatDate(patient.created_at, 'd MMM')}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="surface overflow-hidden xl:col-span-1">
+          <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+                <FileText className="h-4 w-4 text-brand-500" /> Recent reports
+              </h2>
+              <p className="mt-0.5 text-[10.5px] text-navy-400">Latest uploaded report files</p>
+            </div>
+            <Link to="/admin/reports" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">View all</Link>
+          </div>
+          {loading ? (
+            <SkeletonTable rows={4} columns={3} />
+          ) : (overview?.recent_reports.length ?? 0) === 0 ? (
+            <EmptyState title="No reports yet" description="Uploaded reports appear here." className="py-8" />
+          ) : (
+            <div className="divide-y divide-navy-100">
+              {overview?.recent_reports.map((report) => (
+                <Link key={report.id} to={`/admin/reports/${report.id}`} className="flex items-center gap-3 px-5 py-2.5 transition hover:bg-navy-50/60">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[11.5px] font-semibold text-navy-900">{report.file_name}</p>
+                    <p className="truncate text-[9.5px] text-navy-400">{report.patient_name} · {report.booking_reference} · v{report.version}</p>
+                  </div>
+                  <ReportStatusBadge status={report.status} />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="surface p-5">
           <h2 className="text-[13px] font-bold text-navy-900">Most requested categories</h2>
           <p className="mt-0.5 text-[10.5px] text-navy-400">Based on tests included in bookings</p>
           <div className="mt-4 h-[200px]">
-            {(charts?.popularCategories.length ?? 0) === 0 ? (
+            {loading ? (
+              <Skeleton className="h-full w-full rounded-xl" />
+            ) : (charts?.popularCategories.length ?? 0) === 0 ? (
               <EmptyState title="No category data" description="Category demand appears once bookings include tests." />
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -316,7 +508,9 @@ export default function AdminDashboardPage() {
           <h2 className="text-[13px] font-bold text-navy-900">Report publications by week</h2>
           <p className="mt-0.5 text-[10.5px] text-navy-400">Published report versions</p>
           <div className="mt-4 h-[200px]">
-            {(charts?.publicationsByWeek.length ?? 0) === 0 ? (
+            {loading ? (
+              <Skeleton className="h-full w-full rounded-xl" />
+            ) : (charts?.publicationsByWeek.length ?? 0) === 0 ? (
               <EmptyState title="No publications yet" description="Weekly publication volume appears once reports are published." />
             ) : (
               <ResponsiveContainer width="100%" height="100%">

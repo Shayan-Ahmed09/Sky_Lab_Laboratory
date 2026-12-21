@@ -2,7 +2,7 @@
   "name": "skylab",
   "version": "1.0.0",
   "private": true,
-  "description": "SkyLab - AI-powered online laboratory booking, home sample collection and medical report management",
+  "description": "SkyLab - online laboratory booking, home sample collection and medical report management",
   "workspaces": [
     "client",
     "server"

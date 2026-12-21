@@ -65,7 +65,13 @@ export async function upsertPatientDetails(
 
 export async function listPatients(
   q: Queryable,
-  options: { search?: string; limit: number; offset: number },
+  options: {
+    search?: string;
+    city?: string;
+    status?: 'active' | 'inactive';
+    limit: number;
+    offset: number;
+  },
 ): Promise<{ items: Row[]; total: number }> {
   const params: unknown[] = [];
   const conditions: string[] = ["p.role = 'patient'"];
@@ -75,49 +81,84 @@ export async function listPatients(
       `(lower(p.full_name) LIKE $${params.length} OR lower(p.email) LIKE $${params.length} OR d.phone LIKE $${params.length})`,
     );
   }
+  if (options.city) {
+    params.push(options.city.toLowerCase());
+    conditions.push(`lower(coalesce(d.city, '')) = $${params.length}`);
+  }
+  if (options.status) {
+    params.push(options.status === 'active');
+    conditions.push(`p.is_active = $${params.length}`);
+  }
   const where = conditions.join(' AND ');
-  const countRows = await q.query<Row>(
-    `SELECT count(*)::int AS total FROM profiles p
-     LEFT JOIN patient_details d ON d.patient_id = p.id
-     WHERE ${where}`,
-    params,
-  );
-  const items = await q.query<Row>(
-    `SELECT p.id, p.full_name, p.email, p.created_at, p.is_active,
-            d.phone, d.date_of_birth::text AS date_of_birth, d.city,
-            (SELECT count(*)::int FROM bookings b WHERE b.patient_id = p.id) AS bookings_count,
-            (SELECT count(*)::int FROM reports r WHERE r.patient_id = p.id AND r.status = 'published') AS published_reports,
-            (SELECT max(b.created_at) FROM bookings b WHERE b.patient_id = p.id) AS last_booking_at
-     FROM profiles p
-     LEFT JOIN patient_details d ON d.patient_id = p.id
-     WHERE ${where}
-     ORDER BY p.created_at DESC
-     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-    [...params, options.limit, options.offset],
-  );
+  const [countRows, items] = await Promise.all([
+    q.query<Row>(
+      `SELECT count(*)::int AS total FROM profiles p
+       LEFT JOIN patient_details d ON d.patient_id = p.id
+       WHERE ${where}`,
+      params,
+    ),
+    q.query<Row>(
+      `SELECT p.id, p.full_name, p.email, p.created_at, p.is_active,
+              d.phone, d.date_of_birth::text AS date_of_birth, d.city,
+              (SELECT count(*)::int FROM bookings b WHERE b.patient_id = p.id) AS bookings_count,
+              (SELECT count(*)::int FROM reports r WHERE r.patient_id = p.id AND r.status = 'published') AS published_reports,
+              (SELECT max(b.created_at) FROM bookings b WHERE b.patient_id = p.id) AS last_booking_at
+       FROM profiles p
+       LEFT JOIN patient_details d ON d.patient_id = p.id
+       WHERE ${where}
+       ORDER BY p.created_at DESC
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, options.limit, options.offset],
+    ),
+  ]);
   return { items, total: countRows[0]?.total ?? 0 };
+}
+
+export async function listPatientCities(q: Queryable): Promise<string[]> {
+  const rows = await q.query<Row>(
+    `SELECT DISTINCT trim(d.city) AS city
+     FROM patient_details d JOIN profiles p ON p.id = d.patient_id
+     WHERE p.role = 'patient' AND d.city IS NOT NULL AND trim(d.city) <> ''
+     ORDER BY city`,
+  );
+  return rows.map((row) => String(row.city));
 }
 
 export async function getPatientOverview(q: Queryable, patientId: string): Promise<Row | null> {
   const profile = await q.query<Row>(
-    `SELECT p.id, p.full_name, p.email, p.created_at, d.phone, d.date_of_birth::text AS date_of_birth,
-            d.address_line, d.city
+    `SELECT p.id, p.full_name, p.email, p.created_at, p.is_active,
+            d.phone, d.date_of_birth::text AS date_of_birth,
+            d.address_line, d.city, d.emergency_contact
      FROM profiles p LEFT JOIN patient_details d ON d.patient_id = p.id
      WHERE p.id = $1 AND p.role = 'patient'`,
     [patientId],
   );
   if (!profile[0]) return null;
-  const bookings = await q.query<Row>(
-    `SELECT id, reference, status, collection_date::text AS collection_date, window_label, created_at
-     FROM bookings WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 10`,
-    [patientId],
-  );
-  const reports = await q.query<Row>(
-    `SELECT r.id, r.version, r.file_name, r.published_at, b.reference
-     FROM reports r JOIN bookings b ON b.id = r.booking_id
-     WHERE r.patient_id = $1 AND r.status = 'published'
-     ORDER BY r.published_at DESC LIMIT 10`,
-    [patientId],
-  );
+  const [bookings, reports] = await Promise.all([
+    q.query<Row>(
+      `SELECT id, reference, status, collection_date::text AS collection_date, window_label, created_at
+       FROM bookings WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 10`,
+      [patientId],
+    ),
+    q.query<Row>(
+      `SELECT r.id, r.version, r.file_name, r.published_at, b.reference
+       FROM reports r JOIN bookings b ON b.id = r.booking_id
+       WHERE r.patient_id = $1 AND r.status = 'published'
+       ORDER BY r.published_at DESC LIMIT 10`,
+      [patientId],
+    ),
+  ]);
   return { ...profile[0], bookings, reports };
+}
+
+export async function updatePatientActive(
+  q: Queryable,
+  patientId: string,
+  isActive: boolean,
+): Promise<boolean> {
+  const rows = await q.query<Row>(
+    "UPDATE profiles SET is_active = $1 WHERE id = $2 AND role = 'patient' RETURNING id",
+    [isActive, patientId],
+  );
+  return Boolean(rows[0]);
 }

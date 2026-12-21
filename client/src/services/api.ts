@@ -1,8 +1,7 @@
-import { apiRequest, qs } from '@/lib/api';
+import { apiDownload, apiRequest, apiUpload, qs } from '@/lib/api';
 import type {
   AdminAnalytics,
   AdminPatient,
-  AiExplanation,
   AppConfig,
   AppSettings,
   AuditLog,
@@ -100,6 +99,8 @@ export const api = {
       city?: string;
       emergencyContact?: string;
     }) => apiRequest<{ user: User; profile: Profile }>('/profile', { method: 'PATCH', body: input }),
+    changePassword: (input: { currentPassword: string; newPassword: string }) =>
+      apiRequest<{ changed: boolean }>('/profile/password', { method: 'POST', body: input }),
   },
 
   tests: {
@@ -135,11 +136,18 @@ export const api = {
         method: 'POST',
         body: { bookingId },
       }),
-    submit: (id: string, input: { transactionReference: string; note?: string; receipt?: File | null }) => {
+    submit: (
+      id: string,
+      input: { transactionReference: string; note?: string; receipt?: File | null },
+      onProgress?: (percent: number) => void,
+    ) => {
       const form = new FormData();
       form.append('transactionReference', input.transactionReference);
       if (input.note) form.append('note', input.note);
       if (input.receipt) form.append('receipt', input.receipt);
+      if (input.receipt) {
+        return apiUpload<{ payment: PaymentDetail }>(`/payments/${id}/submit`, form, onProgress);
+      }
       return apiRequest<{ payment: PaymentDetail }>(`/payments/${id}/submit`, {
         method: 'POST',
         body: form,
@@ -181,10 +189,6 @@ export const api = {
 
   admin: {
     analytics: () => apiRequest<AdminAnalytics>('/admin/analytics'),
-    aiStatus: () =>
-      apiRequest<{ configured: boolean; provider: string; model: string | null }>(
-        '/admin/reports/ai-status',
-      ),
 
     bookings: {
       list: (params: BookingListParams = {}) =>
@@ -223,13 +227,10 @@ export const api = {
           method: 'PATCH',
           body: { adminNotes },
         }),
-      uploadReport: (id: string, file: File) => {
+      uploadReport: (id: string, file: File, onProgress?: (percent: number) => void) => {
         const form = new FormData();
         form.append('file', file);
-        return apiRequest<{ report: ReportDetail }>(`/admin/bookings/${id}/reports`, {
-          method: 'POST',
-          body: form,
-        });
+        return apiUpload<{ report: ReportDetail }>(`/admin/bookings/${id}/reports`, form, onProgress);
       },
     },
 
@@ -247,6 +248,8 @@ export const api = {
           method: 'PATCH',
           body: { isActive },
         }),
+      remove: (id: string) =>
+        apiRequest<{ deleted: boolean }>(`/admin/tests/${id}`, { method: 'DELETE' }),
       createCategory: (input: { name: string; description?: string; sortOrder?: number }) =>
         apiRequest<{ category: TestCategory }>('/admin/tests/categories', {
           method: 'POST',
@@ -311,20 +314,6 @@ export const api = {
           method: 'PATCH',
           body: { items },
         }),
-      generateAi: (id: string) =>
-        apiRequest<{ report: ReportDetail }>(`/admin/reports/${id}/ai-review`, {
-          method: 'POST',
-        }),
-      saveDraft: (id: string, draft: AiExplanation) =>
-        apiRequest<{ report: ReportDetail }>(`/admin/reports/${id}/ai-review`, {
-          method: 'PATCH',
-          body: draft,
-        }),
-      approveAi: (id: string, draft?: AiExplanation) =>
-        apiRequest<{ report: ReportDetail }>(`/admin/reports/${id}/ai-review/approve`, {
-          method: 'POST',
-          body: draft ?? {},
-        }),
       publish: (id: string) =>
         apiRequest<{ report: ReportDetail }>(`/admin/reports/${id}/publish`, {
           method: 'POST',
@@ -332,8 +321,49 @@ export const api = {
     },
 
     patients: {
-      list: (params: { search?: string; page?: number; pageSize?: number } = {}) =>
-        apiRequest<Paginated<AdminPatient>>(`/admin/patients${qs(params)}`),
+      list: (
+        params: {
+          search?: string;
+          city?: string;
+          status?: 'active' | 'inactive';
+          page?: number;
+          pageSize?: number;
+        } = {},
+      ) =>
+        apiRequest<Paginated<AdminPatient> & { cities: string[] }>(
+          `/admin/patients${qs(params)}`,
+        ),
+      update: (
+        id: string,
+        input: {
+          fullName?: string;
+          phone?: string;
+          dateOfBirth?: string | null;
+          addressLine?: string;
+          city?: string;
+          emergencyContact?: string;
+          isActive?: boolean;
+        },
+      ) =>
+        apiRequest<{
+          patient: AdminPatient & {
+            bookings: Array<{
+              id: string;
+              reference: string;
+              status: string;
+              collection_date: string;
+              window_label: string;
+              created_at: string;
+            }>;
+            reports: Array<{
+              id: string;
+              version: number;
+              file_name: string;
+              published_at: string;
+              reference: string;
+            }>;
+          };
+        }>(`/admin/patients/${id}`, { method: 'PATCH', body: input }),
       get: (id: string) =>
         apiRequest<{
           patient: AdminPatient & {
@@ -363,6 +393,17 @@ export const api = {
       page?: number;
       pageSize?: number;
     } = {}) => apiRequest<Paginated<AuditLog>>(`/admin/audit${qs(params)}`),
+
+    exports: {
+      bookings: (params: BookingListParams = {}) =>
+        apiDownload(`/admin/export/bookings${qs(params)}`, 'skylab-bookings.csv'),
+      patients: (params: { search?: string; city?: string; status?: string } = {}) =>
+        apiDownload(`/admin/export/patients${qs(params)}`, 'skylab-patients.csv'),
+      reports: (params: { status?: string; search?: string } = {}) =>
+        apiDownload(`/admin/export/reports${qs(params)}`, 'skylab-reports.csv'),
+      audit: (params: { search?: string; action?: string; entityType?: string } = {}) =>
+        apiDownload(`/admin/export/audit${qs(params)}`, 'skylab-activity.csv'),
+    },
 
     payments: {
       list: (params: {

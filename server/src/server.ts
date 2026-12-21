@@ -27,7 +27,6 @@ async function start(): Promise<void> {
       database: env.dbMode,
       auth: env.authMode,
       storage: env.storageMode,
-      ai: env.aiConfigured ? `${env.aiProvider}/${env.aiModel}` : 'disabled',
       timezone: env.timezone,
     });
     if (env.devAuthEnabled) {
@@ -38,7 +37,6 @@ async function start(): Promise<void> {
   Patient demo:  ahmed@example.com
   Admin demo:    admin@skylab.local
   Sign in from the SkyLab login page (no password in local mode).
-  AI: ${env.aiConfigured ? 'configured' : 'not configured (reports can still be published without AI)'}
 `);
     }
   });

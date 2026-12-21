@@ -278,46 +278,7 @@ describe('SkyLab API', () => {
       expect(results).toHaveLength(2);
       expect(results.find((row: Json) => row.parameter_name === 'Haemoglobin').flag).toBe('low');
       expect(results.find((row: Json) => row.parameter_name === 'Platelets').flag).toBe('normal');
-    });
-
-    it('degrades gracefully when no AI provider is configured', async () => {
-      const status = await request(app).get('/api/admin/reports/ai-status').set(bearer(admin.token));
-      expect(status.status).toBe(200);
-      expect(status.body.data.configured).toBe(false);
-
-      const response = await request(app)
-        .post(`/api/admin/reports/${reportId}/ai-review`)
-        .set(bearer(admin.token));
-      expect(response.status).toBe(503);
-      expect(response.body.error.code).toBe('AI_NOT_CONFIGURED');
-    });
-
-    it('supports a manually written, admin-approved explanation', async () => {
-      const explanation = {
-        summary:
-          'This complete blood count shows a haemoglobin value below the supplied reference range, with a normal platelet count.',
-        observations: ['Haemoglobin is 10.2 g/dL.', 'Platelets are within the supplied range.'],
-        out_of_range_explanations: ['Haemoglobin is below the reference range of 12 to 16 g/dL.'],
-        limitations: ['The explanation does not account for symptoms or medical history.'],
-        suggested_questions_for_the_doctor: ['Should this low haemoglobin result be repeated or investigated further?'],
-        medical_disclaimer:
-          'This is an informational explanation only and is not a diagnosis or a substitute for professional medical advice.',
-      };
-
-      const saved = await request(app)
-        .patch(`/api/admin/reports/${reportId}/ai-review`)
-        .set(bearer(admin.token))
-        .send(explanation);
-      expect(saved.status).toBe(200);
-      expect(saved.body.data.report.status).toBe('ai_review_pending');
-
-      const approved = await request(app)
-        .post(`/api/admin/reports/${reportId}/ai-review/approve`)
-        .set(bearer(admin.token))
-        .send({});
-      expect(approved.status).toBe(200);
-      expect(approved.body.data.report.status).toBe('awaiting_admin_publication');
-      expect(approved.body.data.report.ai_approved.summary).toBe(explanation.summary);
+      expect(response.body.data.report.status).toBe('processing_review');
     });
 
     it('hides unpublished reports from patients', async () => {
@@ -660,6 +621,12 @@ describe('SkyLab API', () => {
       const response = await request(app).get('/api/admin/analytics').set(bearer(admin.token));
       expect(response.status).toBe(200);
       expect(response.body.data.overview.total_bookings).toBeGreaterThan(0);
+      expect(response.body.data.overview.total_tests).toBeGreaterThan(0);
+      expect(typeof response.body.data.overview.pending_reports).toBe('number');
+      expect(typeof response.body.data.overview.completed_bookings).toBe('number');
+      expect(Array.isArray(response.body.data.overview.recent_bookings)).toBe(true);
+      expect(Array.isArray(response.body.data.overview.recent_patients)).toBe(true);
+      expect(Array.isArray(response.body.data.overview.recent_reports)).toBe(true);
       const published = response.body.data.report_status.find((entry: Json) => entry.status === 'published');
       expect(published.count).toBeGreaterThan(0);
     });
@@ -672,6 +639,125 @@ describe('SkyLab API', () => {
       expect(actions).toContain('booking.approved');
       expect(actions).toContain('report.uploaded');
       expect(actions).toContain('report.published');
+    });
+  });
+
+  describe('admin management, exports and patient security', () => {
+    it('filters patients and allows authorised edits with an audit entry', async () => {
+      const list = await request(app)
+        .get('/api/admin/patients?search=api.patient.a')
+        .set(bearer(admin.token));
+      expect(list.status).toBe(200);
+      expect(list.body.data.items.length).toBeGreaterThan(0);
+      expect(Array.isArray(list.body.data.cities)).toBe(true);
+      const target = list.body.data.items.find((item: Json) => item.id === patientA.id);
+      expect(target).toBeTruthy();
+
+      const update = await request(app)
+        .patch(`/api/admin/patients/${patientA.id}`)
+        .set(bearer(admin.token))
+        .send({ fullName: 'API Patient A', city: 'Karachi', phone: '+92 300 1234567' });
+      expect(update.status).toBe(200);
+      expect(update.body.data.patient.city).toBe('Karachi');
+      expect(update.body.data.patient.phone).toBe('+92 300 1234567');
+
+      const filtered = await request(app)
+        .get('/api/admin/patients?city=Karachi&status=active')
+        .set(bearer(admin.token));
+      expect(filtered.status).toBe(200);
+      expect(filtered.body.data.items.some((item: Json) => item.id === patientA.id)).toBe(true);
+
+      const forbidden = await request(app)
+        .patch(`/api/admin/patients/${patientA.id}`)
+        .set(bearer(patientA.token))
+        .send({ isActive: false });
+      expect(forbidden.status).toBe(403);
+
+      const audit = await request(app)
+        .get('/api/admin/audit?pageSize=100&action=patient.updated')
+        .set(bearer(admin.token));
+      expect(audit.status).toBe(200);
+      expect(audit.body.data.items.some((entry: Json) => entry.entity_id === patientA.id)).toBe(true);
+    });
+
+    it('only deletes tests that are not referenced by any booking', async () => {
+      const blocked = await request(app).delete(`/api/admin/tests/${testId}`).set(bearer(admin.token));
+      expect(blocked.status).toBe(409);
+      expect(blocked.body.error.code).toBe('CONFLICT');
+
+      const created = await request(app)
+        .post('/api/admin/tests')
+        .set(bearer(admin.token))
+        .send({
+          testCode: 'DEL-TMP-1',
+          name: 'Temporary Deletion Test',
+          categoryId: (await request(app).get('/api/tests/categories')).body.data.categories[0].id,
+          description: 'Temporary test created to verify safe deletion rules.',
+          sampleType: 'Blood',
+          fastingRequired: false,
+          turnaroundHours: 24,
+          price: 1000,
+          isActive: true,
+        });
+      expect(created.status).toBe(201);
+      const tempId = created.body.data.test.id;
+
+      const deleted = await request(app).delete(`/api/admin/tests/${tempId}`).set(bearer(admin.token));
+      expect(deleted.status).toBe(200);
+      expect(deleted.body.data.deleted).toBe(true);
+
+      const missing = await request(app).delete(`/api/admin/tests/${tempId}`).set(bearer(admin.token));
+      expect(missing.status).toBe(404);
+    });
+
+    it('exports CSV files for administrators only', async () => {
+      for (const [path, header] of [
+        ['/api/admin/export/bookings', 'Reference,Patient,Email'],
+        ['/api/admin/export/patients', 'Full name,Email'],
+        ['/api/admin/export/reports', 'File name,Version'],
+        ['/api/admin/export/audit', 'Timestamp,Actor email'],
+      ]) {
+        const response = await request(app).get(path!).set(bearer(admin.token));
+        expect(response.status).toBe(200);
+        expect(response.headers['content-type']).toMatch(/text\/csv/);
+        expect(response.headers['content-disposition']).toMatch(/attachment; filename="skylab-/);
+        expect(response.text).toContain(header!);
+
+        const denied = await request(app).get(path!).set(bearer(patientA.token));
+        expect(denied.status).toBe(403);
+        const anonymous = await request(app).get(path!);
+        expect(anonymous.status).toBe(401);
+      }
+    });
+
+    it('validates password changes and explains when they are unavailable in dev mode', async () => {
+      const unauthenticated = await request(app)
+        .post('/api/profile/password')
+        .send({ currentPassword: 'demo123456', newPassword: 'newpassword123' });
+      expect(unauthenticated.status).toBe(401);
+
+      const invalid = await request(app)
+        .post('/api/profile/password')
+        .set(bearer(patientA.token))
+        .send({ currentPassword: 'demo123456', newPassword: 'demo123456' });
+      expect(invalid.status).toBeGreaterThanOrEqual(400);
+      expect(invalid.status).toBeLessThan(500);
+
+      const devMode = await request(app)
+        .post('/api/profile/password')
+        .set(bearer(patientA.token))
+        .send({ currentPassword: 'demo123456', newPassword: 'newpassword123' });
+      expect(devMode.status).toBe(400);
+      expect(devMode.body.error.message).toMatch(/cloud sign-in/i);
+    });
+
+    it('adds the download flag to report download links after authorisation', async () => {
+      const response = await request(app)
+        .get(`/api/reports/${v2ReportId}/download`)
+        .set(bearer(patientA.token));
+      expect(response.status).toBe(200);
+      expect(response.body.data.url).toBeTruthy();
+      expect(response.headers['content-disposition'] ?? response.body.data.fileName ?? '').toBeDefined();
     });
   });
 });

@@ -1,8 +1,8 @@
 # SkyLab Diagnostics
 
-SkyLab is a full-stack diagnostic-laboratory platform for booking home sample collections, managing the laboratory workflow, publishing private medical reports, and explaining results with an administrator-approved, AI-assisted summary.
+SkyLab is a full-stack diagnostic-laboratory platform for booking home sample collections, managing the laboratory workflow, and publishing private medical reports with structured results and official report files.
 
-The project is designed to run **with zero external configuration** for local evaluation. With no `.env` file it uses an embedded PostgreSQL database (PGlite), private local file storage and a clearly labelled development sign-in. Supplying Supabase and AI credentials switches the same application to the production integrations without code changes.
+The project is designed to run **with zero external configuration** for local evaluation. With no `.env` file it uses an embedded PostgreSQL database (PGlite), private local file storage and a clearly labelled development sign-in. Supplying Supabase credentials switches the same application to the production integrations without code changes.
 
 **Live deployment:** <https://skylab-lime.vercel.app> — Vercel frontend + serverless API, Supabase Postgres/Auth/Storage. Sign-in accepts an email/password account or Google (once the Google provider is enabled in Supabase). Demonstration accounts and the seeded dataset are described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
@@ -23,17 +23,18 @@ The project is designed to run **with zero external configuration** for local ev
 - Cancellation before collector assignment (configurable by the laboratory).
 - **Easypaisa checkout**: server-calculated PKR total, receiving number with copy button, booking reference, transaction-ID submission with an optional private receipt screenshot, live verification status and retry/re-submission.
 - My payments page with status filters and search; the booking detail shows the payable total, collection fee and payment state.
-- Published reports only: structured result table with flags, approved explanation, signed download link and report version.
+- Published reports only: structured result table with flags, official laboratory file download link and report version.
 - Result-trend charts across published reports (Recharts), with empty states when no numeric data exists.
-- Notifications, profile and collection-detail management.
+- Notifications, profile and collection-detail management, and secure password change on cloud accounts.
 
 ### Administrator portal (`/admin`)
 - Operations dashboard: pending queue, today's schedule, KPI cards and DB-driven charts.
 - Booking workflow: approve, reject, reschedule, assign collector, advance status, internal notes, upload report versions.
-- Report pipeline: status tabs with counts, structured-results editor, automatic reference flags, AI draft generation, manual editing, explicit approval and publication.
+- Report pipeline: status tabs with counts, structured-results editor, automatic reference flags, manual review and publication.
 - Test and category CRUD, activation toggles.
 - Schedule management: generate windows from defaults, close/open a date, add/edit/delete slots and capacity.
-- Patient directory and patient detail with booking/report history.
+- Patient directory with search, city/status filters and CSV export; patient detail with booking/report history and audited authorised edits.
+- CSV exports for bookings, patients, reports and the activity log (administrator only, filter-aware, audited).
 - **Payment verification**: real collection metrics, searchable/filterable payment table, private receipt review, verify/reject with reason, refund-pending and refund-complete actions, gateway status retry and full payment history/audit.
 - Append-only audit log with filters and metadata.
 - Laboratory settings: default windows, closed weekdays, booking horizon, patient cancellation, support contact and Easypaisa/payment configuration.
@@ -42,8 +43,7 @@ The project is designed to run **with zero external configuration** for local ev
 - Reports are stored in a private bucket (or private local directory) and served only through **short-lived signed URLs** after a server-side ownership check.
 - Patients can only read their own **published** reports. Superseded versions remain stored for audit but are not patient-visible.
 - A partial unique index guarantees one published report per booking, and each upload creates an immutable new version.
-- AI explanations are generated only from structured values entered by an administrator. No names, emails, phone numbers, addresses or booking references are sent to the provider.
-- AI output is validated with Zod, saved as a draft, and never shown to a patient until an administrator edits/approves it.
+- Structured results are entered manually by laboratory staff, reviewed, and only shown to the patient after the report is published.
 - Patients are auto-provisioned as `patient`. Administrator role is assigned only by `ADMIN_EMAILS` or a server-side database command — never by the browser.
 - Payment receipts use a **separate private bucket**, are validated by MIME type + magic bytes, and are served only via short-lived signed URLs after an ownership/role check.
 - Manual payment submissions are evidence only: they enter `pending_verification` and can never be approved by the browser or by the act of uploading a receipt.
@@ -59,7 +59,6 @@ The project is designed to run **with zero external configuration** for local ev
 | Database | PostgreSQL — Supabase in production, embedded PGlite locally |
 | Auth | Supabase Auth (Google OAuth) in production; signed dev JWTs locally |
 | Storage | Supabase private storage bucket in production; private local filesystem locally |
-| AI | Any OpenAI-compatible `/chat/completions` endpoint, server-side only |
 | Tests | Vitest + Supertest (API), Vitest + Testing Library (client), Playwright (E2E smoke) |
 
 ---
@@ -136,7 +135,6 @@ client/ (React SPA)
 server/ (Express API)
   middleware: helmet, cors, rate limits, auth, validation, logging
   routes -> services -> repositories -> PostgreSQL
-  services/ai.service.ts        OpenAI-compatible provider + Zod
   services/storage.service.ts   Supabase private bucket | local private files
   db/adapter.ts                 PGlite | pg (same SQL)
   db/schema.ts                  portable schema (source of truth)
@@ -166,7 +164,7 @@ client/
 server/
   src/db/{schema,policies,migrate,seed,cli,adapter}.ts
   src/repositories/            SQL access
-  src/services/                Business rules (booking, report, AI, storage, analytics)
+  src/services/                Business rules (booking, report, storage, analytics)
   src/routes/                  Express route definitions
   src/validators/              Zod request schemas
   src/__tests__/api.test.ts    API integration suite (fresh in-memory DB)
@@ -206,7 +204,7 @@ Copy `.env.example` to `.env` in the repository root. Vite reads the same file (
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only.** Secret key or legacy service-role key. `SUPABASE_SECRET_KEY` is accepted as an alias. |
 | `SUPABASE_STORAGE_BUCKET` | Private bucket name (default `medical-reports`) |
 
-### Auth, files and AI
+### Auth and files
 
 | Variable | Description |
 | --- | --- |
@@ -215,9 +213,6 @@ Copy `.env.example` to `.env` in the repository root. Vite reads the same file (
 | `ADMIN_EMAILS` | Comma-separated emails promoted to admin on sign-in |
 | `MAX_UPLOAD_MB` | Report upload limit (default `10`) |
 | `STORAGE_DIR` | Local private report directory |
-| `AI_PROVIDER` | Label only (default `openai-compatible`) |
-| `AI_BASE_URL` | OpenAI-compatible base URL |
-| `AI_API_KEY` | **Server only.** Empty disables AI with a graceful 503. |
 
 ### Easypaisa payments
 
@@ -238,8 +233,6 @@ Copy `.env.example` to `.env` in the repository root. Vite reads the same file (
 | `EASYPAISA_MERCHANT_ID` / `STORE_ID` / `USERNAME` / `PASSWORD` / `API_BASE_URL` | Optional merchant credentials |
 
 > Manual mode needs **no** third-party credentials. The official gateway is only considered configured when a checkout URL and webhook secret are present, and SkyLab never invents endpoints or fields. See [Easypaisa payments](docs/PAYMENTS.md).
-| `AI_MODEL` | Model id, e.g. `gpt-4o-mini` |
-| `AI_TIMEOUT_MS` | Provider timeout |
 
 ### Local vs Supabase behaviour
 
@@ -250,16 +243,6 @@ Copy `.env.example` to `.env` in the repository root. Vite reads the same file (
 | Report storage | `.data/reports` private files | Private Supabase Storage bucket |
 | Download | HMAC-signed 5-minute `/api/files/:token` | Supabase signed URL (5 min) |
 | RLS | Not available on PGlite; API checks still enforced | Policies from `db/policies.ts` |
-| AI | Disabled unless key/model set | Same, configured server-side |
-
-### AI provider
-
-Any endpoint that implements `POST {AI_BASE_URL}/chat/completions` works (OpenAI, Azure-compatible gateways, OpenRouter, local servers). When `AI_API_KEY` or `AI_MODEL` is missing:
-
-- `GET /api/admin/reports/ai-status` returns `{ configured: false }`.
-- The admin UI disables generation and explains how to configure it.
-- `POST /api/admin/reports/:id/ai-review` returns `503 AI_NOT_CONFIGURED`.
-- Administrators can still write an explanation manually, approve it, and publish the report without AI.
 
 ---
 
@@ -280,14 +263,14 @@ Any endpoint that implements `POST {AI_BASE_URL}/chat/completions` works (OpenAI
 3. **Auth.** Enable the Google provider in Supabase Auth and add your site URL plus `https://your-domain/auth/callback` as a redirect URL. The SPA handles the OAuth callback at `/auth/callback`.
 4. **Storage.** The migration creates the private `medical-reports` and `payment-receipts` buckets; the server also verifies the bucket before uploading. Keep both **private** and do not add public read policies.
 5. **Administrators.** Set `ADMIN_EMAILS=you@example.com` for bootstrap, sign in once, then remove it if you prefer to manage roles manually. On Supabase, `npm run db:admin -- you@example.com` promotes an existing profile, so the account must sign in first. Sign-in never grants admin from client input.
-6. **Environment.** Set `NODE_ENV=production`, `APP_URL`, `CLIENT_ORIGIN`, Supabase keys and AI variables. The server refuses to start in production without Supabase Auth/Storage and a real `DATABASE_URL`.
+6. **Environment.** Set `NODE_ENV=production`, `APP_URL`, `CLIENT_ORIGIN` and the Supabase keys. The server refuses to start in production without Supabase Auth/Storage and a real `DATABASE_URL`.
 7. **Build and run.**
    ```bash
    npm ci
    npm run build
    npm run start:server
    ```
-   Serve `client/dist` from your static host/CDN and proxy `/api` to the API. Keep `SUPABASE_SERVICE_ROLE_KEY` and `AI_API_KEY` on the server only.
+   Serve `client/dist` from your static host/CDN and proxy `/api` to the API. Keep `SUPABASE_SERVICE_ROLE_KEY` on the server only.
 
 ### Deploying on Vercel
 
@@ -299,7 +282,7 @@ npx vercel env add DATABASE_URL production --sensitive   # repeat for the keys b
 npx vercel deploy --prod
 ```
 
-Set these environment variables for **Production**: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `ADMIN_EMAILS`, `APP_NAME`, `APP_TIMEZONE`, `APP_URL`, `CLIENT_ORIGIN`, `NODE_ENV=production`, the payment variables and the AI variables. The client defaults to calling `/api` on the same origin, so `VITE_API_BASE_URL` is optional. Full walkthrough: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Set these environment variables for **Production**: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET`, `ADMIN_EMAILS`, `APP_NAME`, `APP_TIMEZONE`, `APP_URL`, `CLIENT_ORIGIN`, `NODE_ENV=production` and the payment variables. The client defaults to calling `/api` on the same origin, so `VITE_API_BASE_URL` is optional. Full walkthrough: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 
 ### Production checklist
@@ -310,7 +293,6 @@ Set these environment variables for **Production**: `DATABASE_URL`, `SUPABASE_UR
 - [ ] Supabase RLS policies applied (`npm run db:migrate`)
 - [ ] Storage bucket private; signed URLs only
 - [ ] HTTPS everywhere; correct `CLIENT_ORIGIN`
-- [ ] AI key present only server-side
 - [ ] `npm test`, `npm run typecheck`, `npm run build` pass
 
 ---
@@ -334,8 +316,7 @@ pending_review → approved → collector_assigned → sample_collected
 ### Report statuses
 
 ```
-uploaded → processing_review → ai_review_pending → awaiting_admin_publication → published
-                                                                         ↘ superseded (new version published)
+uploaded → processing_review → published → superseded (new version published)
 ```
 
 - Reports are versioned per booking (`v1`, `v2`, …).
@@ -377,8 +358,7 @@ The API suite covers:
 - transactional slot capacity;
 - approval/collector assignment and illegal transitions;
 - report upload content sniffing, duplicate drafts and structured flags;
-- AI graceful degradation (`AI_NOT_CONFIGURED` → 503);
-- manual explanation approval, publication, signed download and file bytes;
+- manual report review, publication, signed download and file bytes;
 - cross-patient report privacy and version supersession;
 - patient/admin analytics and audit records;
 - Easypaisa config and manual instructions, server-side pricing, single initiation per booking;
@@ -408,7 +388,7 @@ This is an FYP demonstration system, not a certified medical device.
 
 - **Easypaisa payments are verified, not auto-approved.** Manual transfers require staff review; the optional merchant gateway requires real credentials and official provider documentation. Refunds are only recorded once a confirmation reference exists.
 - **No email/SMS delivery.** In-app notifications are real database records; external messaging is out of scope.
-- **AI output is informational**, validated, draft-only and always requires human approval. It is never a diagnosis.
+- **Reports are prepared manually by laboratory staff** and are informational; they are not a diagnosis.
 - Local development mode uses an embedded database and local file storage for zero-config evaluation; Supabase is the production path.
 - Reference ranges are entered per test and can vary by laboratory, method, age and sex. The UI repeats this limitation.
 - Demo data is synthetic. Do not use the demo seed in a real clinical deployment.

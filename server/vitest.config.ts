@@ -28,9 +28,6 @@ export default defineConfig({
       SUPABASE_SECRET_KEY: '',
       APP_URL: 'http://localhost:5000',
       CLIENT_ORIGIN: 'http://localhost:5173',
-      // Force a predictable "no AI provider" state for the graceful-degradation test.
-      AI_API_KEY: '',
-      AI_MODEL: '',
     },
   },
 });

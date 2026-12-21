@@ -46,7 +46,6 @@ Set these in **Vercel → Project → Settings → Environment Variables** (Prod
 | `APP_NAME`, `APP_TIMEZONE` | Branding and scheduling timezone |
 | `APP_URL`, `CLIENT_ORIGIN` | Public deployment URL (CORS allow-list) |
 | `PAYMENT_*`, `EASYPAISA_*` | Manual/payment-gateway configuration |
-| `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Optional AI explanations |
 
 `VITE_API_BASE_URL` is optional; the client defaults to `/api` on the same origin.
 

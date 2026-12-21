@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowLeft,
-  BrainCircuit,
   Check,
   CheckCircle2,
   ChevronRight,
@@ -13,27 +12,23 @@ import {
   FileCheck2,
   FileText,
   FlaskConical,
-  Info,
   ListPlus,
   LockKeyhole,
   Plus,
   Save,
   Send,
   ShieldCheck,
-  Sparkles,
-  Stethoscope,
   Trash2,
-  Wand2,
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
-import { Input, Textarea } from '@/components/ui/Field';
+import { Modal } from '@/components/ui/Modal';
 import { ErrorState, PageLoader } from '@/components/ui/Feedback';
 import { ReportStatusBadge } from '@/components/domain/StatusBadge';
-import { cn, formatDate, formatDateTime, formatFileSize, titleCase } from '@/lib/utils';
+import { cn, formatDate, formatDateTime, formatFileSize } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
-import type { AiExplanation, ReportResult } from '@/types';
+import type { ReportResult } from '@/types';
 
 type EditableResult = {
   key: string;
@@ -48,15 +43,6 @@ type EditableResult = {
   comment: string;
 };
 
-type AiForm = {
-  summary: string;
-  observations: string;
-  outOfRange: string;
-  limitations: string;
-  questions: string;
-  disclaimer: string;
-};
-
 function fromResult(result: ReportResult): EditableResult {
   return {
     key: result.id,
@@ -69,35 +55,6 @@ function fromResult(result: ReportResult): EditableResult {
     referenceMax: result.reference_max === null ? '' : String(result.reference_max),
     referenceText: result.reference_text ?? '',
     comment: result.comment ?? '',
-  };
-}
-
-function fromApproved(explanation: AiExplanation | null): AiForm {
-  return {
-    summary: explanation?.summary ?? '',
-    observations: (explanation?.observations ?? []).join('\n'),
-    outOfRange: (explanation?.out_of_range_explanations ?? []).join('\n'),
-    limitations: (explanation?.limitations ?? []).join('\n'),
-    questions: (explanation?.suggested_questions_for_the_doctor ?? []).join('\n'),
-    disclaimer:
-      explanation?.medical_disclaimer ??
-      'This explanation is for informational purposes only and is not a diagnosis or a substitute for consultation with a qualified doctor.',
-  };
-}
-
-function toAiExplanation(form: AiForm): AiExplanation {
-  const lines = (value: string) =>
-    value
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-  return {
-    summary: form.summary.trim(),
-    observations: lines(form.observations),
-    out_of_range_explanations: lines(form.outOfRange),
-    limitations: lines(form.limitations),
-    suggested_questions_for_the_doctor: lines(form.questions),
-    medical_disclaimer: form.disclaimer.trim(),
   };
 }
 
@@ -125,13 +82,10 @@ export default function AdminReportDetailPage() {
     queryFn: () => api.admin.reports.get(id),
     enabled: Boolean(id),
   });
-  const aiStatusQuery = useQuery({ queryKey: ['admin', 'ai-status'], queryFn: () => api.admin.aiStatus() });
 
   const [rows, setRows] = useState<EditableResult[]>([]);
-  const [aiForm, setAiForm] = useState<AiForm>(fromApproved(null));
-  const [aiTouched, setAiTouched] = useState(false);
   const [resultsError, setResultsError] = useState<string | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
 
   const report = reportQuery.data?.report;
   const locked = Boolean(report && ['published', 'superseded'].includes(report.status));
@@ -139,8 +93,6 @@ export default function AdminReportDetailPage() {
   useEffect(() => {
     if (!report) return;
     setRows(report.results.map(fromResult));
-    setAiForm(fromApproved(report.ai_draft ?? report.ai_approved));
-    setAiTouched(false);
   }, [report?.id, report?.updated_at]);
 
   const invalidate = () => {
@@ -192,51 +144,10 @@ export default function AdminReportDetailPage() {
     onError: (error) => setResultsError(error instanceof Error ? error.message : 'Results could not be saved.'),
   });
 
-  const generateAi = useMutation({
-    mutationFn: () => api.admin.reports.generateAi(id),
-    onSuccess: ({ report: updated }) => {
-      setAiForm(fromApproved(updated.ai_draft ?? updated.ai_approved));
-      setAiTouched(false);
-      setAiError(null);
-      toast.success('AI draft generated', 'Review and edit the draft before approving it.');
-      invalidate();
-    },
-    onError: (error) => setAiError(error instanceof Error ? error.message : 'The AI draft could not be generated.'),
-  });
-
-  const saveDraft = useMutation({
-    mutationFn: () => {
-      const draft = toAiExplanation(aiForm);
-      if (!draft.summary) throw new Error('Write a patient-friendly summary before saving the draft.');
-      return api.admin.reports.saveDraft(id, draft);
-    },
-    onSuccess: () => {
-      toast.success('Draft saved for review');
-      setAiTouched(false);
-      setAiError(null);
-      invalidate();
-    },
-    onError: (error) => setAiError(error instanceof Error ? error.message : 'The draft could not be saved.'),
-  });
-
-  const approve = useMutation({
-    mutationFn: () => {
-      const draft = toAiExplanation(aiForm);
-      if (!draft.summary) throw new Error('Write or generate a summary before approving.');
-      return api.admin.reports.approveAi(id, draft);
-    },
-    onSuccess: () => {
-      toast.success('Explanation approved', 'The report is ready to publish to the patient.');
-      setAiTouched(false);
-      setAiError(null);
-      invalidate();
-    },
-    onError: (error) => setAiError(error instanceof Error ? error.message : 'The explanation could not be approved.'),
-  });
-
   const publish = useMutation({
     mutationFn: () => api.admin.reports.publish(id),
     onSuccess: () => {
+      setPublishOpen(false);
       toast.success('Report published', 'The patient has been notified and can now download the report.');
       invalidate();
     },
@@ -265,9 +176,6 @@ export default function AdminReportDetailPage() {
     );
   }
 
-  const aiConfigured = aiStatusQuery.data?.configured ?? false;
-  const hasDraft = Boolean(report.ai_draft);
-  const isApproved = Boolean(report.ai_approved);
   const isPublished = report.status === 'published';
   const canPublish = report.status !== 'published' && report.status !== 'superseded';
   const abnormal = rows.filter((row) => {
@@ -311,7 +219,7 @@ export default function AdminReportDetailPage() {
               Booking <ChevronRight className="h-3 w-3" />
             </Link>
             {canPublish && (
-              <Button variant="secondary" size="sm" loading={publish.isPending} onClick={() => publish.mutate()} leftIcon={<Send className="h-3.5 w-3.5" />}>
+              <Button variant="secondary" size="sm" loading={publish.isPending} onClick={() => setPublishOpen(true)} leftIcon={<Send className="h-3.5 w-3.5" />}>
                 Publish report
               </Button>
             )}
@@ -325,16 +233,6 @@ export default function AdminReportDetailPage() {
           {isPublished && <span className="inline-flex items-center gap-1 font-semibold text-emerald-600"><CheckCircle2 className="h-3 w-3" /> Visible to patient</span>}
         </div>
       </motion.div>
-
-      {report.status === 'ai_review_pending' && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-[11.5px] leading-relaxed text-indigo-800">
-          <BrainCircuit className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>
-            <strong className="font-semibold">AI draft awaiting review.</strong> AI-assisted explanations are never shown to
-            patients until an administrator edits and explicitly approves them.
-          </span>
-        </div>
-      )}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
         <div className="space-y-5">
@@ -380,8 +278,8 @@ export default function AdminReportDetailPage() {
                   <ListPlus className="mx-auto h-6 w-6 text-navy-200" />
                   <p className="mt-2 text-[12.5px] font-semibold text-navy-700">No structured values yet</p>
                   <p className="mx-auto mt-1 max-w-sm text-[11px] leading-relaxed text-navy-400">
-                    Add each parameter from the laboratory report. These values power patient insights and the AI
-                    explanation.
+                    Add each parameter from the laboratory report. These values power patient result trends and the
+                    structured results table.
                   </p>
                   {!locked && (
                     <Button variant="outline" size="sm" className="mt-3" onClick={() => setRows([emptyResult()])} leftIcon={<Plus className="h-3.5 w-3.5" />}>
@@ -499,189 +397,6 @@ export default function AdminReportDetailPage() {
             )}
           </div>
 
-          {/* AI review */}
-          <div className="surface overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100 px-5 py-4">
-              <div>
-                <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
-                  <BrainCircuit className="h-4 w-4 text-brand-500" /> AI-assisted explanation
-                </h2>
-                <p className="mt-0.5 text-[10.5px] text-navy-400">
-                  Generated only from structured values — no patient identifiers are sent. Requires your approval.
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {isApproved && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
-                    <ShieldCheck className="h-2.5 w-2.5" /> Approved
-                  </span>
-                )}
-                {!locked && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    loading={generateAi.isPending}
-                    disabled={!aiConfigured || report.results.length === 0}
-                    onClick={() => generateAi.mutate()}
-                    leftIcon={<Wand2 className="h-3.5 w-3.5" />}
-                  >
-                    {hasDraft ? 'Regenerate' : 'Generate draft'}
-                  </Button>
-                )}
-              </div>
-            </div>
-
-            {!aiConfigured && (
-              <div className="m-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[11px] leading-relaxed text-amber-900">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
-                  <strong className="font-semibold">AI provider is not configured.</strong> Generate is unavailable, but you
-                  can still write an explanation manually below and approve it, or publish the report without any AI
-                  explanation. Configure <code className="rounded bg-amber-100 px-1">AI_API_KEY</code> and{' '}
-                  <code className="rounded bg-amber-100 px-1">AI_MODEL</code> on the server to enable generation.
-                </span>
-              </div>
-            )}
-
-            {aiError && <p className="mx-4 mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium text-rose-700">{aiError}</p>}
-
-            {!hasDraft && !isApproved && aiConfigured ? (
-              <div className="px-5 py-8 text-center">
-                <BrainCircuit className="mx-auto h-7 w-7 text-navy-200" />
-                <p className="mt-2 text-[12.5px] font-semibold text-navy-700">No draft yet</p>
-                <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-navy-400">
-                  {report.results.length === 0
-                    ? 'Save structured results first, then generate a patient-friendly explanation.'
-                    : 'Generate an AI-assisted draft, then review every statement before approving it.'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4 px-5 py-4">
-                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-navy-50 px-3 py-2 text-[10px] text-navy-500">
-                  <Sparkles className="h-3 w-3 text-brand-500" />
-                  <span>
-                    {report.ai_provider ? `${titleCase(report.ai_provider)}` : 'Manual entry'}
-                    {report.ai_model ? ` · ${report.ai_model}` : ''}
-                    {report.ai_generated_at ? ` · generated ${formatDateTime(report.ai_generated_at)}` : ''}
-                  </span>
-                  {isApproved && <span className="ml-auto font-semibold text-emerald-600">Approved explanation is patient-visible</span>}
-                </div>
-
-                <Textarea
-                  label="Patient-friendly summary"
-                  required
-                  className="min-h-[110px] text-[12px]"
-                  value={aiForm.summary}
-                  disabled={locked}
-                  onChange={(event) => {
-                    setAiTouched(true);
-                    setAiForm({ ...aiForm, summary: event.target.value });
-                  }}
-                  placeholder="Summarise the report in plain language without diagnosing…"
-                />
-
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <AiListEditor
-                    label="Key observations"
-                    hint="One per line"
-                    icon={Stethoscope}
-                    value={aiForm.observations}
-                    disabled={locked}
-                    onChange={(value) => {
-                      setAiTouched(true);
-                      setAiForm({ ...aiForm, observations: value });
-                    }}
-                  />
-                  <AiListEditor
-                    label="Values outside range"
-                    hint="One explanation per line"
-                    icon={AlertTriangle}
-                    value={aiForm.outOfRange}
-                    disabled={locked}
-                    onChange={(value) => {
-                      setAiTouched(true);
-                      setAiForm({ ...aiForm, outOfRange: value });
-                    }}
-                  />
-                  <AiListEditor
-                    label="Limitations"
-                    hint="One per line"
-                    icon={Info}
-                    value={aiForm.limitations}
-                    disabled={locked}
-                    onChange={(value) => {
-                      setAiTouched(true);
-                      setAiForm({ ...aiForm, limitations: value });
-                    }}
-                  />
-                  <AiListEditor
-                    label="Questions for the doctor"
-                    hint="One per line"
-                    icon={Stethoscope}
-                    value={aiForm.questions}
-                    disabled={locked}
-                    onChange={(value) => {
-                      setAiTouched(true);
-                      setAiForm({ ...aiForm, questions: value });
-                    }}
-                  />
-                </div>
-
-                <Textarea
-                  label="Medical disclaimer"
-                  className="min-h-[70px] text-[11.5px]"
-                  value={aiForm.disclaimer}
-                  disabled={locked}
-                  onChange={(event) => {
-                    setAiTouched(true);
-                    setAiForm({ ...aiForm, disclaimer: event.target.value });
-                  }}
-                />
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-navy-100 pt-3">
-                  {isApproved && (
-                    <details className="text-[10.5px] text-navy-400">
-                      <summary className="cursor-pointer font-semibold text-navy-500">View approved version</summary>
-                      <div className="mt-2 space-y-1 rounded-lg bg-navy-50 px-3 py-2">
-                        <p className="font-semibold text-navy-700">{report.ai_approved?.summary}</p>
-                        {(report.ai_approved?.observations ?? []).map((line, index) => (
-                          <p key={index} className="text-navy-500">• {line}</p>
-                        ))}
-                      </div>
-                    </details>
-                  )}
-                  {!isApproved && <span />}
-                  {!locked && (
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        loading={saveDraft.isPending}
-                        disabled={!aiForm.summary.trim() || !aiTouched}
-                        onClick={() => saveDraft.mutate()}
-                        leftIcon={<Save className="h-3.5 w-3.5" />}
-                      >
-                        Save draft
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        loading={approve.isPending}
-                        disabled={aiTouched || !aiForm.summary.trim()}
-                        onClick={() => approve.mutate()}
-                        leftIcon={<Check className="h-3.5 w-3.5" />}
-                      >
-                        Approve explanation
-                      </Button>
-                    </div>
-                  )}
-                </div>
-                {aiTouched && !locked && (
-                  <p className="text-right text-[10px] text-amber-600">Save or approve your edits to apply them.</p>
-                )}
-              </div>
-            )}
-          </div>
         </div>
 
         <aside className="space-y-4">
@@ -690,7 +405,6 @@ export default function AdminReportDetailPage() {
             <div className="mt-3 space-y-2.5 text-[11.5px]">
               <StatusRow label="File uploaded" done />
               <StatusRow label="Structured results" done={report.results.length > 0} hint={`${report.results.length} row(s)`} />
-              <StatusRow label="Explanation approved" done={isApproved} hint={isApproved ? 'Patient-visible' : 'Optional but recommended'} />
               <StatusRow label="Published" done={isPublished} hint={report.published_at ? formatDate(report.published_at) : undefined} />
             </div>
 
@@ -700,7 +414,7 @@ export default function AdminReportDetailPage() {
                   variant="secondary"
                   className="mt-4 w-full"
                   loading={publish.isPending}
-                  onClick={() => publish.mutate()}
+                  onClick={() => setPublishOpen(true)}
                   leftIcon={<Send className="h-4 w-4" />}
                 >
                   Publish to patient
@@ -713,7 +427,7 @@ export default function AdminReportDetailPage() {
             ) : (
               <div className="mt-4 rounded-lg bg-emerald-50 px-3 py-2.5 text-[10.5px] leading-relaxed text-emerald-800">
                 <p className="flex items-center gap-1 font-semibold"><FileCheck2 className="h-3.5 w-3.5" /> {isPublished ? 'This version is live' : 'This version was superseded'}</p>
-                <p className="mt-1">{isPublished ? 'The patient can access this report and its approved explanation.' : 'A newer version replaced this report. It remains stored for audit.'}</p>
+                <p className="mt-1">{isPublished ? 'The patient can access this report and download the official file.' : 'A newer version replaced this report. It remains stored for audit.'}</p>
               </div>
             )}
           </div>
@@ -724,8 +438,8 @@ export default function AdminReportDetailPage() {
             </h2>
             <ul className="mt-2.5 space-y-2 text-[10.5px] leading-relaxed text-navy-500">
               <li>• The report file is stored privately and served only through short-lived signed links.</li>
-              <li>• AI requests contain only test names, values, units and reference ranges — never names, contact details or booking references.</li>
-              <li>• Nothing is shown to the patient until you approve the explanation and publish the report.</li>
+              <li>• Structured values are entered manually by laboratory staff and reviewed before publication.</li>
+              <li>• Nothing is shown to the patient until you publish the report.</li>
             </ul>
           </div>
 
@@ -737,37 +451,54 @@ export default function AdminReportDetailPage() {
           </div>
         </aside>
       </div>
-    </div>
-  );
-}
 
-function AiListEditor({
-  label,
-  hint,
-  icon: Icon,
-  value,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  icon: React.ComponentType<{ className?: string }>;
-  value: string;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div>
-      <p className="mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-navy-500">
-        <Icon className="h-3 w-3 text-brand-500" /> {label} <span className="font-normal normal-case tracking-normal text-navy-300">· {hint}</span>
-      </p>
-      <textarea
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="input min-h-[92px] resize-y text-[11.5px]"
-        placeholder="One entry per line"
-      />
+      <Modal
+        open={publishOpen}
+        onClose={() => {
+          if (!publish.isPending) setPublishOpen(false);
+        }}
+        title="Publish report to patient?"
+        description="Review the details below before making this report visible."
+        footer={
+          <>
+            <Button variant="outline" disabled={publish.isPending} onClick={() => setPublishOpen(false)}>
+              Not yet
+            </Button>
+            <Button
+              variant="secondary"
+              loading={publish.isPending}
+              onClick={() => publish.mutate()}
+              leftIcon={<Send className="h-4 w-4" />}
+            >
+              Publish report
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-[11.5px]">
+          <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3.5">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-navy-300">Report file</p>
+            <p className="mt-0.5 truncate font-semibold text-navy-900">{report.file_name}</p>
+            <p className="mt-1 text-[10.5px] text-navy-400">
+              {report.patient_name ?? 'Patient'} · {report.booking_reference} · Version {report.version}
+            </p>
+          </div>
+          <div className="rounded-xl border border-navy-100 bg-white p-3.5">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-navy-300">What happens next</p>
+            <ul className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-navy-600">
+              <li>• The patient is notified and can view and download this report.</li>
+              <li>• The booking is marked <strong className="font-semibold text-navy-800">report ready</strong>.</li>
+              <li>• Structured values are frozen and cannot be edited after publishing.</li>
+              <li>• Any previously published version for this booking is superseded.</li>
+            </ul>
+          </div>
+          {rows.filter((row) => row.parameterName.trim()).length === 0 && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10.5px] leading-relaxed text-amber-800">
+              No structured results are saved yet. You can still publish — the patient will see the official file only.
+            </p>
+          )}
+        </div>
+      </Modal>
     </div>
   );
 }

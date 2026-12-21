@@ -3,20 +3,21 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
-  BrainCircuit,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Download,
   FileCheck2,
   FileText,
   FileWarning,
   Search,
-  ShieldCheck,
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonTable } from '@/components/ui/Feedback';
+import { saveBlob } from '@/lib/download';
 import { ReportStatusBadge } from '@/components/domain/StatusBadge';
 import { cn, formatDate, formatDateTime, titleCase } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
@@ -25,8 +26,6 @@ const tabs = [
   { key: '', label: 'All reports' },
   { key: 'uploaded', label: 'Uploaded' },
   { key: 'processing_review', label: 'Under review' },
-  { key: 'ai_review_pending', label: 'AI draft pending' },
-  { key: 'awaiting_admin_publication', label: 'Awaiting publication' },
   { key: 'published', label: 'Published' },
   { key: 'superseded', label: 'Superseded' },
 ];
@@ -34,8 +33,10 @@ const tabs = [
 export default function AdminReportsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
   const debounced = useDebouncedValue(search, 300);
   const status = params.get('status') ?? '';
   const pageSize = 15;
@@ -71,6 +72,22 @@ export default function AdminReportsPage() {
     setPage(1);
   };
 
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const { blob, fileName } = await api.admin.exports.reports({
+        status: status || undefined,
+        search: debounced || undefined,
+      });
+      saveBlob(blob, fileName);
+      toast.success('Reports exported', 'The CSV download has started.');
+    } catch (error) {
+      toast.error('Export failed', error instanceof Error ? error.message : undefined);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -78,20 +95,25 @@ export default function AdminReportsPage() {
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600">Reports</p>
           <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.03em] text-navy-950">Report pipeline</h1>
           <p className="mt-1.5 text-[13px] text-navy-500">
-            Enter structured values, review AI-assisted explanations and publish reports securely.
+            Enter structured values manually and publish official laboratory reports securely.
           </p>
         </div>
-        <Link to="/admin/bookings" className={navButtonClass('outline')}>
-          <FileWarning className="h-4 w-4" /> Awaiting upload
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" loading={exporting} onClick={() => void exportCsv()} leftIcon={<Download className="h-4 w-4" />}>
+            Export CSV
+          </Button>
+          <Link to="/admin/bookings" className={navButtonClass('outline')}>
+            <FileWarning className="h-4 w-4" /> Awaiting upload
+          </Link>
+        </div>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Awaiting publication', value: countFor('awaiting_admin_publication'), icon: Clock3, tone: 'bg-amber-50 text-amber-600' },
-          { label: 'AI drafts pending', value: countFor('ai_review_pending'), icon: BrainCircuit, tone: 'bg-indigo-50 text-indigo-600' },
-          { label: 'Under review', value: countFor('processing_review'), icon: FileText, tone: 'bg-sky-50 text-sky-600' },
+          { label: 'Uploaded', value: countFor('uploaded'), icon: FileText, tone: 'bg-sky-50 text-sky-600' },
+          { label: 'Under review', value: countFor('processing_review'), icon: Clock3, tone: 'bg-amber-50 text-amber-600' },
           { label: 'Published versions', value: countFor('published'), icon: FileCheck2, tone: 'bg-emerald-50 text-emerald-600' },
+          { label: 'Superseded', value: countFor('superseded'), icon: FileWarning, tone: 'bg-navy-100 text-navy-500' },
         ].map((stat) => (
           <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-white p-3.5">
             <span className={cn('flex h-9 w-9 items-center justify-center rounded-lg', stat.tone)}>
@@ -143,9 +165,7 @@ export default function AdminReportsPage() {
             <ErrorState title="Reports could not be loaded" message={(reportsQuery.error as Error)?.message} onRetry={() => void reportsQuery.refetch()} />
           </div>
         ) : reportsQuery.isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-12 w-full" />)}
-          </div>
+          <SkeletonTable rows={6} columns={7} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}
@@ -163,7 +183,6 @@ export default function AdminReportsPage() {
                   <th>Booking</th>
                   <th>Version</th>
                   <th>Status</th>
-                  <th>AI</th>
                   <th>Created</th>
                   <th className="text-right">Action</th>
                 </tr>
@@ -185,19 +204,6 @@ export default function AdminReportsPage() {
                     </td>
                     <td className="text-[11px] font-semibold text-navy-600">v{report.version}</td>
                     <td><ReportStatusBadge status={report.status} /></td>
-                    <td>
-                      {report.has_ai_approved ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
-                          <ShieldCheck className="h-2.5 w-2.5" /> Approved
-                        </span>
-                      ) : report.has_ai_draft ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-indigo-700 ring-1 ring-indigo-200">
-                          <BrainCircuit className="h-2.5 w-2.5" /> Draft
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-navy-300">—</span>
-                      )}
-                    </td>
                     <td className="whitespace-nowrap text-[10px] text-navy-400">{formatDateTime(report.created_at)}</td>
                     <td className="text-right">
                       <Link

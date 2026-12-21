@@ -10,7 +10,7 @@ export function PublicFooter() {
           <Logo />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-navy-400">
             A diagnostic laboratory platform for booking tests, scheduling home sample collection and receiving
-            securely published, AI-assisted reports.
+            securely published laboratory reports.
           </p>
           <div className="mt-5 flex flex-col gap-2 text-sm text-navy-500">
             <span className="flex items-center gap-2">

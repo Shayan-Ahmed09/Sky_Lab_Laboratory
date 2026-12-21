@@ -26,7 +26,7 @@ import { api } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Field';
-import { ErrorState, PageLoader } from '@/components/ui/Feedback';
+import { ErrorState, PageLoader, ProgressBar } from '@/components/ui/Feedback';
 import { PaymentStatusBadge } from '@/components/domain/StatusBadge';
 import {
   cn,
@@ -77,6 +77,7 @@ export default function PaymentPage() {
   const [note, setNote] = useState('');
   const [receipt, setReceipt] = useState<File | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const paymentQuery = useQuery({
     queryKey: ['payments', 'detail', id],
@@ -99,21 +100,30 @@ export default function PaymentPage() {
   };
 
   const submitMutation = useMutation({
-    mutationFn: (paymentId: string) =>
-      api.payments.submit(paymentId, {
-        transactionReference: transactionReference.trim(),
-        note: note.trim() || undefined,
-        receipt,
-      }),
+    mutationFn: (paymentId: string) => {
+      setUploadProgress(0);
+      return api.payments.submit(
+        paymentId,
+        {
+          transactionReference: transactionReference.trim(),
+          note: note.trim() || undefined,
+          receipt,
+        },
+        setUploadProgress,
+      );
+    },
     onSuccess: () => {
       toast.success('Payment submitted for verification', 'The laboratory will review your transfer and update the status.');
       setTransactionReference('');
       setNote('');
       setReceipt(null);
+      setUploadProgress(0);
       invalidate();
     },
-    onError: (error) =>
-      toast.error('Could not submit payment', error instanceof Error ? error.message : undefined),
+    onError: (error) => {
+      setUploadProgress(0);
+      toast.error('Could not submit payment', error instanceof Error ? error.message : undefined);
+    },
   });
 
   const retryMutation = useMutation({
@@ -378,6 +388,12 @@ export default function PaymentPage() {
                       <Info className="h-3.5 w-3.5" /> {formError}
                     </p>
                   )}
+                  {submitMutation.isPending && receipt && (
+                    <ProgressBar
+                      value={uploadProgress}
+                      label={uploadProgress < 100 ? 'Uploading receipt…' : 'Verifying submission…'}
+                    />
+                  )}
                   <Button
                     type="submit"
                     size="lg"
@@ -385,7 +401,9 @@ export default function PaymentPage() {
                     loading={submitMutation.isPending}
                     leftIcon={<ShieldCheck className="h-4 w-4" />}
                   >
-                    Submit payment for verification
+                    {submitMutation.isPending && receipt && uploadProgress < 100
+                      ? `Uploading ${uploadProgress}%`
+                      : 'Submit payment for verification'}
                   </Button>
                   <p className="text-center text-[10.5px] leading-relaxed text-navy-400">
                     Submitting evidence does not mark the payment as paid. Only the laboratory can approve it.

@@ -47,12 +47,6 @@ const envSchema = z.object({
   STORAGE_DIR: z.string().default('.data/reports'),
   MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(10),
 
-  AI_PROVIDER: z.string().default('openai-compatible'),
-  AI_BASE_URL: z.string().default('https://api.openai.com/v1'),
-  AI_API_KEY: z.string().optional(),
-  AI_MODEL: z.string().optional(),
-  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(45000),
-
   PAYMENT_MODE: z.enum(['manual', 'gateway']).default('manual'),
   EASYPAISA_RECEIVING_NUMBER: z.string().default('03113496516'),
   EASYPAISA_ACCOUNT_TITLE: z.string().default('SkyLab Diagnostics'),
@@ -106,8 +100,6 @@ function buildEnv() {
     raw.NODE_ENV !== 'production' &&
     raw.AUTH_DEV_MODE !== false;
 
-  const aiConfigured = Boolean(raw.AI_API_KEY && raw.AI_MODEL && raw.AI_BASE_URL);
-
   // The live gateway is only considered usable when an operator has supplied a
   // merchant-hosted checkout URL / status endpoint and a webhook secret. SkyLab
   // never invents provider endpoints; manual Easypaisa transfers always work.
@@ -145,13 +137,6 @@ function buildEnv() {
     storageMode,
     storageDir: raw.STORAGE_DIR,
     maxUploadMb: raw.MAX_UPLOAD_MB,
-
-    aiProvider: raw.AI_PROVIDER,
-    aiBaseUrl: raw.AI_BASE_URL.replace(/\/+$/, ''),
-    aiApiKey: raw.AI_API_KEY,
-    aiModel: raw.AI_MODEL,
-    aiTimeoutMs: raw.AI_TIMEOUT_MS,
-    aiConfigured,
 
     paymentMode: raw.PAYMENT_MODE,
     paymentRequired: raw.PAYMENT_REQUIRED === true,
@@ -195,9 +180,6 @@ function buildEnv() {
   if (config.storageMode === 'supabase' && !config.supabaseServiceKey) {
     fatal.push('SUPABASE_SERVICE_ROLE_KEY is required for Supabase Storage.');
   }
-  if (config.aiApiKey && !config.aiModel) {
-    fatal.push('AI_MODEL is required when AI_API_KEY is set.');
-  }
   if (fatal.length) {
     // eslint-disable-next-line no-console
     console.error(`\n[config] SkyLab cannot start:\n${fatal.map((line) => `  - ${line}`).join('\n')}\n`);
@@ -217,7 +199,6 @@ export function publicConfig() {
     authMode: env.authMode,
     storageMode: env.storageMode,
     demoMode: env.nodeEnv !== 'production',
-    aiEnabled: env.aiConfigured,
     maxUploadMb: env.maxUploadMb,
     supabaseUrl: env.supabaseUrl,
     supabaseAnonKey: env.authMode === 'supabase' ? env.supabaseAnonKey : undefined,

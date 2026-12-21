@@ -180,7 +180,7 @@ export default function TestDetailPage() {
               <div className="mt-5 space-y-3 border-t border-navy-100 pt-4">
                 {[
                   { icon: LockKeyhole, text: 'Reports stored privately with signed access' },
-                  { icon: FileCheck2, text: 'Structured results and approved explanations' },
+                  { icon: FileCheck2, text: 'Structured results and official laboratory reports' },
                   { icon: CheckCircle2, text: 'Real-time status updates from collection to publication' },
                 ].map((item) => (
                   <p key={item.text} className="flex items-start gap-2 text-[11.5px] leading-relaxed text-navy-500">

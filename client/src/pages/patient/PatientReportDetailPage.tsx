@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -6,17 +6,13 @@ import {
   AlertTriangle,
   ArrowLeft,
   BookOpenCheck,
-  BrainCircuit,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
   Download,
   FileText,
   FlaskConical,
-  HelpCircle,
-  Info,
   Layers,
-  Lightbulb,
   LockKeyhole,
   ShieldCheck,
   Stethoscope,
@@ -33,7 +29,6 @@ export default function PatientReportDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const [downloading, setDownloading] = useState(false);
 
   const reportQuery = useQuery({
     queryKey: ['reports', 'detail', id],
@@ -48,7 +43,6 @@ export default function PatientReportDetailPage() {
     },
     onError: (error) => {
       toast.error('Download failed', error instanceof Error ? error.message : 'The signed link could not be created.');
-      setDownloading(false);
     },
   });
 
@@ -75,7 +69,6 @@ export default function PatientReportDetailPage() {
     );
   }
 
-  const ai = report.ai_approved;
   const abnormal = (report.results ?? []).filter((result) => result.flag === 'high' || result.flag === 'low');
 
   return (
@@ -110,11 +103,8 @@ export default function PatientReportDetailPage() {
             </div>
             <Button
               variant="secondary"
-              loading={downloadMutation.isPending || downloading}
-              onClick={() => {
-                setDownloading(true);
-                downloadMutation.mutate();
-              }}
+              loading={downloadMutation.isPending}
+              onClick={() => downloadMutation.mutate()}
               leftIcon={<Download className="h-4 w-4" />}
             >
               Download official report
@@ -130,102 +120,6 @@ export default function PatientReportDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
         <div className="space-y-5">
-          {ai && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.06 }}
-              className="overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-card"
-            >
-              <div className="flex items-center justify-between gap-3 border-b border-brand-100 bg-gradient-to-r from-brand-50 to-white px-5 py-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white">
-                    <BrainCircuit className="h-5 w-5" />
-                  </span>
-                  <div>
-                    <h2 className="text-[13.5px] font-bold text-navy-950">Your results explained</h2>
-                    <p className="text-[10px] font-medium text-navy-400">AI-assisted summary · reviewed and approved by laboratory staff</p>
-                  </div>
-                </div>
-                <span className="hidden rounded-full bg-emerald-50 px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200 sm:inline">
-                  Approved
-                </span>
-              </div>
-
-              <div className="space-y-5 px-5 py-5">
-                <p className="text-[13px] leading-relaxed text-navy-700">{ai.summary}</p>
-
-                {ai.observations.length > 0 && (
-                  <AiBlock icon={Stethoscope} title="Key observations">
-                    <ul className="space-y-2">
-                      {ai.observations.map((item, index) => (
-                        <li key={index} className="flex gap-2 text-[12px] leading-relaxed text-navy-600">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </AiBlock>
-                )}
-
-                {ai.out_of_range_explanations.length > 0 && (
-                  <AiBlock icon={Lightbulb} title="Values outside the reference range">
-                    <ul className="space-y-2">
-                      {ai.out_of_range_explanations.map((item, index) => (
-                        <li key={index} className="flex gap-2 text-[12px] leading-relaxed text-navy-600">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-                          {item}
-                        </li>
-                      ))}
-                    </ul>
-                  </AiBlock>
-                )}
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {ai.limitations.length > 0 && (
-                    <AiBlock icon={Info} title="Limitations">
-                      <ul className="space-y-1.5">
-                        {ai.limitations.map((item, index) => (
-                          <li key={index} className="text-[11.5px] leading-relaxed text-navy-500">• {item}</li>
-                        ))}
-                      </ul>
-                    </AiBlock>
-                  )}
-                  {ai.suggested_questions_for_the_doctor.length > 0 && (
-                    <AiBlock icon={HelpCircle} title="Questions for your doctor">
-                      <ul className="space-y-1.5">
-                        {ai.suggested_questions_for_the_doctor.map((item, index) => (
-                          <li key={index} className="text-[11.5px] leading-relaxed text-navy-500">• {item}</li>
-                        ))}
-                      </ul>
-                    </AiBlock>
-                  )}
-                </div>
-
-                <div className="rounded-xl border border-navy-200 bg-navy-50 px-4 py-3">
-                  <p className="flex items-start gap-2 text-[11px] leading-relaxed text-navy-500">
-                    <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-400" />
-                    {ai.medical_disclaimer}
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {!ai && (
-            <div className="flex items-start gap-3 rounded-2xl border border-navy-200 bg-white px-4 py-4">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-navy-400" />
-              <div>
-                <p className="text-[12.5px] font-semibold text-navy-900">No AI-assisted explanation attached</p>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-navy-500">
-                  An explanation was not generated, was not approved, or AI assistance is not enabled for this
-                  deployment. Your official report file and structured values remain available. Please discuss the
-                  results with your doctor.
-                </p>
-              </div>
-            </div>
-          )}
-
           <div className="surface overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-100 px-5 py-4">
               <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
@@ -340,31 +234,11 @@ export default function PatientReportDetailPage() {
               <AlertTriangle className="h-3.5 w-3.5" /> Not medical advice
             </p>
             <p className="mt-1 text-[10px] leading-relaxed text-amber-800/75">
-              This report and any explanation are for informational purposes only and are not a diagnosis or treatment
-              recommendation.
+              This report is for informational purposes only and is not a diagnosis or treatment recommendation.
             </p>
           </div>
         </aside>
       </div>
-    </div>
-  );
-}
-
-function AiBlock({
-  icon: Icon,
-  title,
-  children,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-4">
-      <p className="mb-2 flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-navy-500">
-        <Icon className="h-3.5 w-3.5 text-brand-500" /> {title}
-      </p>
-      {children}
     </div>
   );
 }

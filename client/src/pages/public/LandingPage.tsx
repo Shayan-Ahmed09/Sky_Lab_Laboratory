@@ -6,7 +6,6 @@ import {
   ArrowRight,
   BadgeCheck,
   BellRing,
-  BrainCircuit,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
@@ -55,7 +54,7 @@ const steps = [
   {
     icon: FileCheck2,
     title: 'Review your report',
-    description: 'Reports are published privately with structured results and an AI-assisted explanation approved by laboratory staff.',
+    description: 'Reports are published privately with the official laboratory document and structured results reviewed by staff.',
   },
 ];
 
@@ -67,9 +66,9 @@ const features = [
     className: 'md:col-span-2',
   },
   {
-    icon: BrainCircuit,
-    title: 'AI-assisted, human-approved',
-    description: 'Explanations are generated only from structured result values entered by the laboratory — never from patient identity data — and must be approved before publication.',
+    icon: ClipboardCheck,
+    title: 'Reviewed and approved by staff',
+    description: 'Every report is prepared manually by qualified laboratory staff. Structured values and the official document are checked before publication.',
     className: 'md:col-span-2',
   },
   {
@@ -103,12 +102,12 @@ const faqs = [
   {
     question: 'When will my report be available?',
     answer:
-      'Turnaround depends on the tests you select. Reports appear in My Reports as soon as the laboratory has entered structured results, generated and reviewed any AI explanation, and published the report. You will receive a notification.',
+      'Turnaround depends on the tests you select. Reports appear in My Reports as soon as the laboratory has entered the structured results, uploaded the official report and published it. You will receive a notification.',
   },
   {
-    question: 'Is the AI explanation a diagnosis?',
+    question: 'How are my results prepared?',
     answer:
-      'No. The explanation summarises what individual result values mean in plain language, based only on the structured values the laboratory entered. It is reviewed and approved by laboratory staff and is not a substitute for a consultation with your doctor.',
+      'Qualified laboratory staff enter each structured result manually from the official laboratory report and upload the signed document. Reports are only visible to you after they are published, and they are not a substitute for a consultation with your doctor.',
   },
   {
     question: 'Who can see my reports?',
@@ -151,9 +150,9 @@ export default function LandingPage() {
               className="inline-flex items-center gap-2 rounded-full border border-brand-200/70 bg-white/70 py-1 pl-1 pr-3 text-[11px] font-semibold text-brand-800 shadow-sm backdrop-blur"
             >
               <span className="flex h-5 items-center gap-1 rounded-full bg-brand-500 px-2 text-[9px] font-bold uppercase tracking-wider text-white">
-                <SparklesIcon className="h-2.5 w-2.5" /> New
+                <SparklesIcon className="h-2.5 w-2.5" /> Reports
               </span>
-              AI-assisted reports, reviewed by laboratory staff
+              Laboratory reports reviewed by qualified staff
             </motion.div>
 
             <motion.h1
@@ -172,7 +171,7 @@ export default function LandingPage() {
               className="mt-6 max-w-xl text-base leading-relaxed text-navy-500 sm:text-[17px]"
             >
               Book laboratory tests, schedule a home sample collection and receive securely published reports with
-              clear, human-approved explanations — all in one calm, guided experience.
+              structured results and the official laboratory document — all in one calm, guided experience.
             </motion.p>
 
             <motion.div
@@ -261,7 +260,7 @@ export default function LandingPage() {
               { icon: Home, title: 'Home collection', text: 'Windows across seven days' },
               { icon: Microscope, title: 'Laboratory workflow', text: 'Configurable test catalogue' },
               { icon: LockKeyhole, title: 'Private reports', text: 'Short-lived signed access' },
-              { icon: UserCheck, title: 'Human oversight', text: 'Every AI draft is reviewed' },
+              { icon: UserCheck, title: 'Human oversight', text: 'Every report reviewed by staff' },
             ].map((item) => (
               <div key={item.title} className="flex items-center gap-3.5 px-5 py-5 sm:px-6">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
@@ -330,7 +329,7 @@ export default function LandingPage() {
                 {[
                   'Server-side role and ownership checks on every request',
                   'Row-level security policies as defence in depth',
-                  'Structured results drive every explanation — no free-text guessing',
+                  'Structured results and official report files reviewed before publication',
                   'Published reports are immutable; corrections are versioned',
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-2.5 text-sm text-navy-600">
@@ -448,14 +447,14 @@ export default function LandingPage() {
               Results explained clearly, published responsibly
             </h2>
             <p className="mt-4 text-[15px] leading-relaxed text-navy-500">
-              Each report combines the laboratory’s official document with structured values and, where the laboratory
-              enables it, a plain-language explanation generated from those values and approved by staff.
+              Each report combines the laboratory’s official document with structured values entered and reviewed by
+              laboratory staff before publication.
             </p>
             <div className="mt-7 space-y-4">
               {[
-                { icon: BrainCircuit, title: 'Structured first', text: 'The AI only sees test names, values, units, ranges and flags. No names, emails or addresses.' },
-                { icon: ClipboardCheck, title: 'Administrator approval', text: 'Drafts are editable and must be explicitly approved before a patient can see them.' },
-                { icon: ShieldCheck, title: 'Graceful when unavailable', text: 'If the AI provider is not configured, reports still publish with the official file and structured values.' },
+                { icon: ClipboardCheck, title: 'Manual data entry', text: 'Structured values are entered directly from the laboratory report by qualified staff.' },
+                { icon: UserCheck, title: 'Reviewed before publishing', text: 'Every result is checked before the report becomes visible to the patient.' },
+                { icon: ShieldCheck, title: 'Private and secure', text: 'Report files stay in private storage and are delivered through short-lived signed links.' },
               ].map((item) => (
                 <div key={item.title} className="flex gap-3.5">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 ring-1 ring-navy-100">
@@ -484,7 +483,7 @@ export default function LandingPage() {
                   </div>
                 </div>
                 <span className="rounded-full bg-emerald-50 px-2 py-1 text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
-                  Approved
+                  Published
                 </span>
               </div>
               <div className="space-y-3 px-5 py-5">
@@ -508,11 +507,11 @@ export default function LandingPage() {
                 ))}
                 <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3.5">
                   <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-700">
-                    <BrainCircuit className="h-3.5 w-3.5" /> AI-assisted summary · approved by staff
+                    <FileCheck2 className="h-3.5 w-3.5" /> Official laboratory report
                   </p>
                   <p className="mt-1.5 text-[11.5px] leading-relaxed text-navy-600">
-                    Most values sit within the laboratory reference ranges. Platelets are slightly above range, which can
-                    have many benign causes. Discuss this result with your doctor in the context of your symptoms.
+                    The signed laboratory document and structured results are stored privately and available to download
+                    from your patient portal once published.
                   </p>
                 </div>
                 <p className="text-center text-[9.5px] font-medium text-navy-300">

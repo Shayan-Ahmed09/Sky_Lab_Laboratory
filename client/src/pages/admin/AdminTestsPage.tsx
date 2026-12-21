@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   TestTube2,
+  Trash2,
   Utensils,
 } from 'lucide-react';
 import { api, type TestInput } from '@/services/api';
@@ -23,7 +24,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input, Select, Textarea } from '@/components/ui/Field';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonTable } from '@/components/ui/Feedback';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { LabTest, TestCategory } from '@/types';
 
@@ -73,6 +74,8 @@ export default function AdminTestsPage() {
   const [testForm, setTestForm] = useState<TestForm>(emptyTestForm);
   const [categoryForm, setCategoryForm] = useState<CategoryForm>(emptyCategoryForm);
   const [formError, setFormError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<LabTest | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -183,6 +186,21 @@ export default function AdminTestsPage() {
     onError: (error) => toast.error('Could not update test', error instanceof Error ? error.message : undefined),
   });
 
+  const deleteTest = useMutation({
+    mutationFn: (test: LabTest) => api.admin.tests.remove(test.id),
+    onSuccess: (_, test) => {
+      toast.success('Test deleted', `${test.name} was removed from the catalogue.`);
+      setDeleteTarget(null);
+      setDeleteError(null);
+      invalidate();
+    },
+    onError: (error) => {
+      const message = error instanceof Error ? error.message : 'The test could not be deleted.';
+      setDeleteError(message);
+      toast.error('Could not delete test', message);
+    },
+  });
+
   const saveCategory = useMutation({
     mutationFn: async () => {
       const name = categoryForm.name.trim();
@@ -287,9 +305,7 @@ export default function AdminTestsPage() {
           </div>
 
           {testsQuery.isLoading ? (
-            <div className="space-y-2 p-4">
-              {[0, 1, 2, 3, 4, 5].map((key) => <Skeleton key={key} className="h-12 w-full" />)}
-            </div>
+            <SkeletonTable rows={6} columns={6} />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<FlaskConical className="h-6 w-6" />}
@@ -320,6 +336,10 @@ export default function AdminTestsPage() {
                       onExpand={() => setExpanded(expanded === test.id ? null : test.id)}
                       onEdit={() => openEditTest(test)}
                       onToggle={() => toggleTest.mutate(test)}
+                      onDelete={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(test);
+                      }}
                       toggling={toggleTest.isPending && toggleTest.variables?.id === test.id}
                     />
                   ))}
@@ -431,6 +451,50 @@ export default function AdminTestsPage() {
         </div>
       </Modal>
 
+      {/* Delete confirmation */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (!deleteTest.isPending) setDeleteTarget(null);
+        }}
+        title="Delete test"
+        description="This permanently removes the test from the catalogue. Tests used by existing bookings cannot be deleted — hide them instead to preserve booking history."
+        footer={
+          <>
+            <Button variant="outline" disabled={deleteTest.isPending} onClick={() => setDeleteTarget(null)}>
+              Keep test
+            </Button>
+            <Button
+              variant="danger"
+              loading={deleteTest.isPending}
+              disabled={!deleteTarget}
+              onClick={() => deleteTarget && deleteTest.mutate(deleteTarget)}
+              leftIcon={<Trash2 className="h-4 w-4" />}
+            >
+              Delete test
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {deleteTarget && (
+            <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3.5">
+              <p className="text-[12.5px] font-semibold text-navy-900">{deleteTarget.name}</p>
+              <p className="mt-0.5 font-mono text-[10px] font-semibold text-navy-400">{deleteTarget.test_code} · {deleteTarget.category_name}</p>
+            </div>
+          )}
+          {deleteError && (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11.5px] leading-relaxed text-rose-700">
+              {deleteError}
+            </p>
+          )}
+          <p className="text-[11px] leading-relaxed text-navy-500">
+            Prefer <strong className="font-semibold text-navy-700">hide</strong> for tests that were ever booked. Deletion is
+            only allowed when no booking references the test.
+          </p>
+        </div>
+      </Modal>
+
       {/* Category editor */}
       <Modal
         open={categoryModal.open}
@@ -471,6 +535,7 @@ function FragmentRow({
   onExpand,
   onEdit,
   onToggle,
+  onDelete,
   toggling,
 }: {
   test: LabTest;
@@ -478,6 +543,7 @@ function FragmentRow({
   onExpand: () => void;
   onEdit: () => void;
   onToggle: () => void;
+  onDelete: () => void;
   toggling: boolean;
 }) {
   return (
@@ -521,6 +587,14 @@ function FragmentRow({
               aria-label={test.is_active ? `Hide ${test.name}` : `Activate ${test.name}`}
             >
               <Power className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="rounded-lg p-1.5 text-navy-300 transition hover:bg-rose-50 hover:text-rose-600"
+              aria-label={`Delete ${test.name}`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
             </button>
           </div>
         </td>

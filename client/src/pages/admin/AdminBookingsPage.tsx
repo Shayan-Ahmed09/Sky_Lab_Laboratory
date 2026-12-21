@@ -7,14 +7,17 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Download,
   Filter,
   Search,
   X,
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { useToast } from '@/components/ui/Toast';
+import { EmptyState, ErrorState, SkeletonTable } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
+import { saveBlob } from '@/lib/download';
 import { BookingStatusBadge } from '@/components/domain/StatusBadge';
 import { BOOKING_STATUS_META, cn, formatDate, formatDateTime } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
@@ -25,10 +28,12 @@ const statuses = Object.keys(BOOKING_STATUS_META) as BookingStatus[];
 export default function AdminBookingsPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const [search, setSearch] = useState(params.get('search') ?? '');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
+  const [exporting, setExporting] = useState(false);
   const debounced = useDebouncedValue(search, 300);
   const status = params.get('status') ?? '';
   const pageSize = 15;
@@ -67,6 +72,24 @@ export default function AdminBookingsPage() {
     setPage(1);
   };
 
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const { blob, fileName } = await api.admin.exports.bookings({
+        search: debounced || undefined,
+        status: status || undefined,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
+      });
+      saveBlob(blob, fileName);
+      toast.success('Bookings exported', 'The CSV download has started.');
+    } catch (error) {
+      toast.error('Export failed', error instanceof Error ? error.message : undefined);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -75,9 +98,14 @@ export default function AdminBookingsPage() {
           <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.03em] text-navy-950">Collection requests</h1>
           <p className="mt-1.5 text-[13px] text-navy-500">Review, approve, schedule and progress every home collection.</p>
         </div>
-        <Link to="/admin/bookings?status=pending_review" className={navButtonClass('outline')}>
-          <ClipboardList className="h-4 w-4" /> Review queue
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" loading={exporting} onClick={() => void exportCsv()} leftIcon={<Download className="h-4 w-4" />}>
+            Export CSV
+          </Button>
+          <Link to="/admin/bookings?status=pending_review" className={navButtonClass('outline')}>
+            <ClipboardList className="h-4 w-4" /> Review queue
+          </Link>
+        </div>
       </div>
 
       <div className="surface overflow-hidden">
@@ -148,9 +176,7 @@ export default function AdminBookingsPage() {
             <ErrorState title="Bookings could not be loaded" message={(bookingsQuery.error as Error)?.message} onRetry={() => void bookingsQuery.refetch()} />
           </div>
         ) : bookingsQuery.isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="h-12 w-full" />)}
-          </div>
+          <SkeletonTable rows={6} columns={7} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<ClipboardList className="h-6 w-6" />}

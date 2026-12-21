@@ -190,18 +190,12 @@ CREATE TABLE IF NOT EXISTS reports (
   patient_id uuid NOT NULL REFERENCES profiles(id) ON DELETE RESTRICT,
   version integer NOT NULL DEFAULT 1 CHECK (version > 0),
   status text NOT NULL DEFAULT 'uploaded' CHECK (status IN (
-    'uploaded', 'processing_review', 'ai_review_pending',
-    'awaiting_admin_publication', 'published', 'superseded'
+    'uploaded', 'processing_review', 'published', 'superseded'
   )),
   storage_path text NOT NULL,
   file_name text NOT NULL,
   file_type text NOT NULL,
   file_size integer NOT NULL,
-  ai_draft jsonb,
-  ai_approved jsonb,
-  ai_provider text,
-  ai_model text,
-  ai_generated_at timestamptz,
   uploaded_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
   reviewed_by uuid REFERENCES profiles(id) ON DELETE SET NULL,
   published_at timestamptz,

@@ -32,7 +32,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input, Textarea } from '@/components/ui/Field';
-import { EmptyState, ErrorState, PageLoader } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, PageLoader, ProgressBar } from '@/components/ui/Feedback';
 import { BookingStatusBadge, PaymentStatusBadge, ReportStatusBadge } from '@/components/domain/StatusBadge';
 import { BookingTimeline } from '@/components/domain/BookingTimeline';
 import { cn, formatCurrency, formatDate, formatDateTime, formatWindow, titleCase, ageFromDob } from '@/lib/utils';
@@ -52,7 +52,7 @@ const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   cancelled: [],
 };
 
-type ModalKind = 'approve' | 'reject' | 'reschedule' | 'collector' | 'cancel' | 'upload' | null;
+type ModalKind = 'approve' | 'reject' | 'reschedule' | 'collector' | 'cancel' | 'complete' | 'upload' | null;
 
 export default function AdminBookingDetailPage() {
   const { id = '' } = useParams();
@@ -70,6 +70,7 @@ export default function AdminBookingDetailPage() {
   const [slotDate, setSlotDate] = useState<string | null>(null);
   const [slotId, setSlotId] = useState('');
   const [fileError, setFileError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const bookingQuery = useQuery({
     queryKey: ['admin', 'booking', id],
@@ -139,16 +140,21 @@ export default function AdminBookingDetailPage() {
   const uploadMutation = useMutation({
     mutationFn: () => {
       if (!file || !booking) throw new Error('Choose a file first.');
-      return api.admin.bookings.uploadReport(booking.id, file);
+      setUploadProgress(0);
+      return api.admin.bookings.uploadReport(booking.id, file, setUploadProgress);
     },
     onSuccess: ({ report }) => {
       toast.success('Report uploaded', 'Enter structured results, then review and publish.');
       setModal(null);
       setFile(null);
+      setUploadProgress(0);
       invalidate();
       navigate(`/admin/reports/${report.id}`);
     },
-    onError: (error) => toast.error('Upload failed', error instanceof Error ? error.message : undefined),
+    onError: (error) => {
+      setUploadProgress(0);
+      toast.error('Upload failed', error instanceof Error ? error.message : undefined);
+    },
   });
 
   const availableDays = availabilityQuery.data?.days ?? [];
@@ -343,7 +349,7 @@ export default function AdminBookingDetailPage() {
                         <ReportStatusBadge status={report.status} />
                       </span>
                       <span className="mt-0.5 block text-[10px] text-navy-400">
-                        v{report.version} · {report.has_ai_explanation ? 'AI explanation approved' : 'No approved explanation'} · {report.published_at ? `Published ${formatDate(report.published_at)}` : 'Draft'}
+                        v{report.version} · {report.published_at ? `Published ${formatDate(report.published_at)}` : 'Draft'} · {report.status.replace(/_/g, ' ')}
                       </span>
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-navy-300 transition group-hover:text-brand-600" />
@@ -425,7 +431,14 @@ export default function AdminBookingDetailPage() {
                     key={status}
                     type="button"
                     disabled={actionMutation.isPending}
-                    onClick={() => actionMutation.mutate(status)}
+                    onClick={() => {
+                      if (status === 'completed') {
+                        setModal('complete');
+                        setNote('');
+                      } else {
+                        actionMutation.mutate(status);
+                      }
+                    }}
                     className="flex w-full items-center justify-between rounded-lg border border-navy-200 bg-white px-3 py-2 text-[11.5px] font-semibold text-navy-700 transition hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
                   >
                     Mark {titleCase(status)}
@@ -621,17 +634,52 @@ export default function AdminBookingDetailPage() {
         <Textarea label="Cancellation reason" required value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} placeholder="Reason shown to the patient…" />
       </Modal>
 
+      {/* Complete */}
+      <Modal
+        open={modal === 'complete'}
+        onClose={() => {
+          if (!actionMutation.isPending) setModal(null);
+        }}
+        title="Mark booking as completed?"
+        description="Confirm the collection visit and report handover are finished."
+        footer={
+          <>
+            <Button variant="outline" disabled={actionMutation.isPending} onClick={() => setModal(null)}>
+              Back
+            </Button>
+            <Button
+              variant="secondary"
+              loading={actionMutation.isPending}
+              onClick={() => actionMutation.mutate('completed')}
+              leftIcon={<CheckCircle2 className="h-4 w-4" />}
+            >
+              Mark completed
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <p className="rounded-lg bg-navy-50 px-3 py-2.5 text-[11px] leading-relaxed text-navy-600">
+            Completing notifies the patient and closes the booking. This is a final status and cannot be reopened from
+            the workflow panel.
+          </p>
+          <Textarea label="Completion note (optional)" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} placeholder="Internal note recorded in the booking history…" />
+        </div>
+      </Modal>
+
       {/* Upload */}
       <Modal
         open={modal === 'upload'}
-        onClose={() => setModal(null)}
+        onClose={() => {
+          if (!uploadMutation.isPending) setModal(null);
+        }}
         title="Upload laboratory report"
         description="PDF, PNG or JPEG up to 10 MB. Files are stored privately."
         footer={
           <>
-            <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
+            <Button variant="outline" disabled={uploadMutation.isPending} onClick={() => setModal(null)}>Cancel</Button>
             <Button variant="secondary" loading={uploadMutation.isPending} disabled={!file} onClick={() => uploadMutation.mutate()} leftIcon={<UploadCloud className="h-4 w-4" />}>
-              Upload report
+              {uploadMutation.isPending ? `Uploading ${uploadProgress}%` : 'Upload report'}
             </Button>
           </>
         }
@@ -668,9 +716,11 @@ export default function AdminBookingDetailPage() {
             )}
           </label>
           {fileError && <p className="error-text">{fileError}</p>}
+          {uploadMutation.isPending && (
+            <ProgressBar value={uploadProgress} label="Uploading report file…" />
+          )}
           <p className="rounded-lg bg-navy-50 px-3 py-2 text-[10.5px] leading-relaxed text-navy-500">
-            After upload you can enter structured result values, generate and review an AI-assisted explanation, and
-            publish the report to the patient.
+            After upload you can enter structured result values and publish the report to the patient.
           </p>
         </div>
       </Modal>

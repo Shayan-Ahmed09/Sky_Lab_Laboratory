@@ -227,18 +227,6 @@ export const REPORT_STATUS_META: Record<string, Tone> = {  uploaded: {
     dot: 'bg-sky-500',
     description: 'The laboratory is reviewing result values.',
   },
-  ai_review_pending: {
-    label: 'AI draft pending',
-    badge: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-    dot: 'bg-indigo-500',
-    description: 'An AI-assisted draft is awaiting administrator review.',
-  },
-  awaiting_admin_publication: {
-    label: 'Awaiting publication',
-    badge: 'bg-amber-50 text-amber-700 ring-amber-200',
-    dot: 'bg-amber-500',
-    description: 'Approved and ready for the administrator to publish.',
-  },
   published: {
     label: 'Published',
     badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200',

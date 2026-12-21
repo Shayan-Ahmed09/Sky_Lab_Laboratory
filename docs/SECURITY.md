@@ -17,14 +17,13 @@ Browser (untrusted)
 Express API (trusted)
   - verifies token, loads profile + role from DB
   - enforces ownership and workflow rules
-  - signs file URLs, calls AI provider, writes audit log
+  - signs file URLs, writes audit log
         |
         +--> PostgreSQL / Supabase (RLS as defence in depth)
         +--> Private file storage
-        +--> AI provider (minimal, structured data only)
 ```
 
-Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, `DEV_AUTH_SECRET`) exist only in server environment variables. No secret is exposed through `/api/config`, `VITE_*` variables or client bundles.
+Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `DEV_AUTH_SECRET`) exist only in server environment variables. No secret is exposed through `/api/config`, `VITE_*` variables or client bundles.
 
 ---
 
@@ -121,36 +120,18 @@ Easypaisa payments are server-authoritative and are kept separate from booking/r
 
 ---
 
-## 6. AI-assisted explanations
-
-The AI feature is deliberately constrained:
-
-1. **Structured data only.** The prompt is built from test names, parameter names, numeric/text values, units, reference ranges, computed flags and laboratory comments. Nothing else.
-2. **No patient identifiers.** Names, emails, phone numbers, addresses, dates of birth, booking references, report file names, tokens and unrelated history are not included. Values are length-clamped (results ≤ 60).
-3. **Server-side key.** `AI_API_KEY` never reaches the browser. Requests use an OpenAI-compatible endpoint with a configurable timeout.
-4. **Strict output validation.** The response must be a single JSON object matching the Zod `aiExplanationSchema` (summary, arrays, disclaimer, length limits). Invalid JSON or schema failures are rejected (`AI_INVALID_RESPONSE`).
-5. **Draft only.** Generated text is stored as `ai_draft` with status `ai_review_pending`. It is never patient-visible.
-6. **Human approval required.** An administrator must edit/save and explicitly approve. Approval copies the reviewed object to `ai_approved` and moves the report to `awaiting_admin_publication`.
-7. **Graceful unavailability.** Missing configuration → `503 AI_NOT_CONFIGURED`; provider errors/timeouts → `503` with a clear message. The UI disables generation and explains that manual explanations/publication still work.
-8. **No silent publication.** AI approval does not publish the report; publishing is a separate explicit action.
-9. **Disclaimers.** The schema requires a medical disclaimer, and the patient UI repeats that the explanation is informational and not a diagnosis.
-
-Operational note: provider error responses are logged with a 300-character snippet for debugging. Prompts themselves are not logged by the API. Review provider data-retention settings before sending any clinical data in a real deployment.
-
----
-
-## 7. Input validation and output safety
+## 6. Input validation and output safety
 
 - Every mutating route validates params, query and body with Zod (`validate` middleware). Unknown keys are rejected on strict schemas.
 - UUIDs, dates, times, enums, phone numbers and text lengths are constrained.
 - Structured result rows require a numeric or text value; reference min ≤ max.
 - JSON bodies are limited to 1 MB; uploads to `MAX_UPLOAD_MB`.
 - Error responses never include SQL, stack traces or internal paths. Unexpected errors become a generic `INTERNAL_ERROR`; details are logged server-side.
-- The SPA renders text through React (auto-escaping). No `dangerouslySetInnerHTML` is used for report or explanation content.
+- The SPA renders text through React (auto-escaping). No `dangerouslySetInnerHTML` is used for report content.
 
 ---
 
-## 8. Transport, headers and rate limits
+## 7. Transport, headers and rate limits
 
 - **Helmet** is enabled with `x-powered-by` disabled and cross-origin resource policy `same-site`. CSP is disabled at the app layer; set a strict CSP at your reverse proxy/CDN (the app uses no third-party script tags, so a self-only policy is feasible; Three.js/Framer Motion need inline styles, so allow `style-src 'self' 'unsafe-inline'`).
 - **CORS** allows only `CLIENT_ORIGIN` (comma-separated list) and rejects others with `403 CORS_DENIED`. Credentials are not used; auth is via Bearer token.
@@ -163,13 +144,12 @@ Operational note: provider error responses are logged with a 300-character snipp
 
 ---
 
-## 9. Secrets and configuration
+## 8. Secrets and configuration
 
 | Secret | Exposure | Notes |
 | --- | --- | --- |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server only | Bypasses RLS; never ship to browser |
 | `SUPABASE_ANON_KEY` | Public | Safe by design, relies on RLS |
-| `AI_API_KEY` | Server only | Never in `VITE_*` |
 | `DEV_AUTH_SECRET` | Server only | Signs dev JWTs and local file URLs; use a long random value even in production |
 | `DATABASE_URL` | Server only | Contains DB password |
 
@@ -179,9 +159,9 @@ Operational note: provider error responses are logged with a 300-character snipp
 
 ---
 
-## 10. Audit trail
+## 9. Audit trail
 
-- Privileged actions write an `audit_logs` row: booking decisions, status changes, reschedules, collector assignment, notes, report upload/results/AI/publish, test/category/slot/settings changes, and payment initiation/verification/rejection/refunds.
+- Privileged actions write an `audit_logs` row: booking decisions, status changes, reschedules, collector assignment, notes, report upload/results/publish, test/category/slot/settings changes, and payment initiation/verification/rejection/refunds.
 - Rows are append-only from the application: there is no update or delete endpoint.
 - Each row stores actor id, denormalised email/role, action, entity type/id, JSON metadata and timestamp.
 - Audit metadata deliberately excludes file bytes and clinical values.
@@ -189,7 +169,7 @@ Operational note: provider error responses are logged with a 300-character snipp
 
 ---
 
-## 11. Availability and integrity
+## 10. Availability and integrity
 
 - Booking capacity is enforced with a serialized transaction and `SELECT … FOR UPDATE` on the slot row, followed by a fresh occupancy count. Two patients cannot take the last place.
 - Status transitions are validated against an explicit map; illegal moves return `409`.
@@ -201,7 +181,7 @@ Operational note: provider error responses are logged with a 300-character snipp
 
 ---
 
-## 12. Production checklist
+## 11. Production checklist
 
 - [ ] `NODE_ENV=production` with Supabase Auth + Storage + Postgres configured.
 - [ ] Strong random `DEV_AUTH_SECRET` (local file links are still HMAC-signed with it).
@@ -214,13 +194,12 @@ Operational note: provider error responses are logged with a 300-character snipp
 - [ ] HTTPS + HSTS + strict CSP at the proxy.
 - [ ] `CLIENT_ORIGIN` exactly matches the deployed origin.
 - [ ] Database backups and point-in-time recovery enabled.
-- [ ] AI provider retention/training settings reviewed; key restricted and rotated.
 - [ ] Logs shipped to a protected store, accessible to authorised staff only.
 - [ ] `npm test`, `npm run typecheck`, `npm run build` pass in CI.
 - [ ] Penetration test / clinical safety review before real patient use.
 
 ---
 
-## 13. Reporting a vulnerability
+## 12. Reporting a vulnerability
 
 For a real deployment, publish a security contact and a coordinated-disclosure policy. In this project, do not open a public issue containing patient data, credentials or exploit details; contact the maintainer privately with reproduction steps and affected versions.

@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   ArrowRight,
-  BrainCircuit,
   ChevronLeft,
   ChevronRight,
   FileText,
@@ -167,11 +166,7 @@ export default function PatientReportsPage() {
                         {report.result_count ?? 0} structured value{(report.result_count ?? 0) === 1 ? '' : 's'}
                       </p>
                     </div>
-                    {report.has_ai_explanation && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-brand-700">
-                        <BrainCircuit className="h-2.5 w-2.5" /> AI
-                      </span>
-                    )}
+                    <ArrowRight className="h-3.5 w-3.5 text-navy-300 transition group-hover:text-brand-600" />
                   </div>
                 </Link>
               </motion.div>

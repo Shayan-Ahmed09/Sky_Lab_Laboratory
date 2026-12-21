@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { asyncHandler, ok } from '../lib/http';
 import { authenticate } from '../middleware/auth';
+import { authLimiter } from '../middleware/rate-limit';
 import { validate } from '../middleware/validate';
-import { updateProfileSchema } from '../validators/profile';
+import { changePasswordSchema, updateProfileSchema } from '../validators/profile';
 import { getDb } from '../db/adapter';
 import { getProfileWithDetails, updateProfileName, upsertPatientDetails } from '../repositories/profile.repo';
+import { writeAudit } from '../repositories/audit.repo';
+import { changePassword } from '../services/auth.service';
 
 export const profileRouter = Router();
 
@@ -49,5 +52,24 @@ profileRouter.patch(
     }
     const profile = await getProfileWithDetails(db, req.user!.id);
     ok(res, { user: req.user, profile });
+  }),
+);
+
+profileRouter.post(
+  '/password',
+  authLimiter,
+  validate({ body: changePasswordSchema }),
+  asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword } = req.body as {
+      currentPassword: string;
+      newPassword: string;
+    };
+    await changePassword(
+      { id: req.user!.id, email: req.user!.email ?? null },
+      currentPassword,
+      newPassword,
+    );
+    await writeAudit(getDb(), req.user!, 'profile.password_changed', 'profile', req.user!.id, {});
+    ok(res, { changed: true });
   }),
 );

@@ -4,8 +4,8 @@ import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
-  BrainCircuit,
   CheckCircle2,
+  FileCheck2,
   FlaskConical,
   LockKeyhole,
   Mail,
@@ -146,13 +146,13 @@ export default function LoginPage() {
               Your laboratory results, explained with care.
             </h1>
             <p className="mt-4 max-w-sm text-[14px] leading-relaxed text-white/55">
-              Track home collections, review structured results and download privately stored reports — with
-              AI-assisted explanations approved by laboratory staff.
+              Track home collections, review structured results and download privately stored laboratory reports,
+              reviewed and published by qualified laboratory staff.
             </p>
             <div className="mt-8 space-y-3">
               {[
                 { icon: LockKeyhole, text: 'Private storage with short-lived signed links' },
-                { icon: BrainCircuit, text: 'Explanations generated from structured results only' },
+                { icon: FileCheck2, text: 'Structured results entered manually by laboratory staff' },
                 { icon: ShieldCheck, text: 'Every administrative action is audited' },
               ].map((item) => (
                 <div key={item.text} className="flex items-center gap-2.5 text-[12.5px] font-medium text-white/65">
@@ -278,7 +278,7 @@ export default function LoginPage() {
                   </button>
                 </p>
 
-                {mode === 'signin' && config.authProviders?.google && (
+                {config.authProviders?.google && (
                   <>
                     <div className="my-5 flex items-center gap-3">
                       <span className="h-px flex-1 bg-navy-100" />
@@ -293,8 +293,13 @@ export default function LoginPage() {
                       className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-200 bg-white text-[14px] font-semibold text-navy-800 shadow-sm transition hover:border-navy-300 hover:bg-navy-50 disabled:opacity-60"
                     >
                       <GoogleIcon />
-                      Continue with Google
+                      {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
                     </button>
+                    {mode === 'signup' && (
+                      <p className="mt-2 text-center text-[10.5px] leading-relaxed text-navy-400">
+                        Your Google name and email create a patient account instantly — no password to remember.
+                      </p>
+                    )}
                   </>
                 )}
                 <p className="mt-4 flex items-start gap-2 text-[11px] leading-relaxed text-navy-400">
@@ -333,7 +338,7 @@ export default function LoginPage() {
                 <p className="flex items-start gap-2 rounded-xl border border-navy-100 bg-white px-3.5 py-2.5 text-[11px] leading-relaxed text-navy-400">
                   <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
                   Local development mode: no password is required. This sign-in is always disabled in production. In
-                  production, accounts authenticate with Google through Supabase.
+                  production, accounts authenticate with email & password or Google through Supabase.
                 </p>
               </form>
             ) : (

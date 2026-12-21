@@ -10,7 +10,6 @@ import { errorHandler, notFoundHandler, ok } from './lib/http';
 import { apiRouter } from './routes';
 import { getDb } from './db/adapter';
 import { AppError } from './lib/errors';
-import { aiStatus } from './services/ai.service';
 import { enabledAuthProviders } from './services/auth.service';
 
 export const app = express();
@@ -80,7 +79,6 @@ app.get('/api/health', async (_req, res) => {
 app.get('/api/config', async (_req, res) => {
   ok(res, {
     ...publicConfig(),
-    ai: aiStatus(),
     authProviders: await enabledAuthProviders(),
   });
 });

@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -7,8 +8,10 @@ import {
   ArrowRight,
   CalendarCheck2,
   CalendarDays,
+  CheckCircle2,
   ChevronRight,
   Clock3,
+  Edit3,
   FileText,
   Mail,
   MapPin,
@@ -17,15 +20,38 @@ import {
   UserRound,
 } from 'lucide-react';
 import { api } from '@/services/api';
+import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Input } from '@/components/ui/Field';
 import { ErrorState, PageLoader } from '@/components/ui/Feedback';
 import { BookingStatusBadge } from '@/components/domain/StatusBadge';
 import { ageFromDob, cn, formatDate, initials } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
+import type { AdminPatient } from '@/types';
+
+type PatientRecord = AdminPatient & {
+  bookings: Array<{
+    id: string;
+    reference: string;
+    status: string;
+    collection_date: string;
+    window_label: string;
+    created_at: string;
+  }>;
+  reports: Array<{
+    id: string;
+    version: number;
+    file_name: string;
+    published_at: string;
+    reference: string;
+  }>;
+};
 
 export default function AdminPatientDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const [editing, setEditing] = useState(false);
 
   const patientQuery = useQuery({
     queryKey: ['admin', 'patient', id],
@@ -44,7 +70,7 @@ export default function AdminPatientDetailPage() {
     );
   }
 
-  const patient = patientQuery.data.patient;
+  const patient = patientQuery.data.patient as PatientRecord;
   const age = ageFromDob(patient.date_of_birth);
 
   return (
@@ -70,10 +96,21 @@ export default function AdminPatientDetailPage() {
                 </p>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <HeaderStat label="Bookings" value={patient.bookings.length} />
-              <HeaderStat label="Reports" value={patient.reports.length} />
-              <HeaderStat label="Joined" value={formatDate(patient.created_at, 'MMM yy')} />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-3 gap-2">
+                <HeaderStat label="Bookings" value={patient.bookings.length} />
+                <HeaderStat label="Reports" value={patient.reports.length} />
+                <HeaderStat label="Joined" value={formatDate(patient.created_at, 'MMM yy')} />
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-white/20 bg-white/10 text-white hover:border-white/40 hover:bg-white/20"
+                onClick={() => setEditing(true)}
+                leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+              >
+                Edit details
+              </Button>
             </div>
           </div>
         </div>
@@ -190,7 +227,123 @@ export default function AdminPatientDetailPage() {
           <Mail className="h-3.5 w-3.5" /> Email patient
         </a>
       </div>
+
+      <EditPatientDialog
+        patient={patient}
+        open={editing}
+        onClose={() => setEditing(false)}
+      />
     </div>
+  );
+}
+
+function EditPatientDialog({
+  patient,
+  open,
+  onClose,
+}: {
+  patient: PatientRecord;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [addressLine, setAddressLine] = useState('');
+  const [city, setCity] = useState('');
+  const [emergencyContact, setEmergencyContact] = useState('');
+  const [isActive, setIsActive] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setFormError(null);
+    setFullName(patient.full_name ?? '');
+    setPhone(patient.phone ?? '');
+    setDateOfBirth(patient.date_of_birth ?? '');
+    setAddressLine(patient.address_line ?? '');
+    setCity(patient.city ?? '');
+    setEmergencyContact(patient.emergency_contact ?? '');
+    setIsActive(patient.is_active);
+  }, [open, patient]);
+
+  const mutation = useMutation({
+    mutationFn: () => {
+      if (fullName.trim().length < 2) throw new Error('Enter the patient’s full name.');
+      return api.admin.patients.update(patient.id, {
+        fullName: fullName.trim(),
+        phone: phone.trim() || undefined,
+        dateOfBirth: dateOfBirth || null,
+        addressLine: addressLine.trim(),
+        city: city.trim(),
+        emergencyContact: emergencyContact.trim() || undefined,
+        isActive,
+      });
+    },
+    onSuccess: () => {
+      toast.success('Patient updated', 'The changes were saved and recorded in the activity log.');
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'patient', patient.id] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'patients'] });
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] });
+      onClose();
+    },
+    onError: (error) => setFormError(error instanceof Error ? error.message : 'The patient could not be updated.'),
+  });
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Edit patient details"
+      description="Authorised staff can correct contact details and account status. Changes are recorded in the audit log."
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant="secondary"
+            loading={mutation.isPending}
+            onClick={() => mutation.mutate()}
+            leftIcon={<CheckCircle2 className="h-4 w-4" />}
+          >
+            Save changes
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {formError && (
+          <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[11.5px] text-rose-700">{formError}</p>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Full name" required value={fullName} onChange={(event) => setFullName(event.target.value)} />
+          <Input label="Phone number" value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <Input
+            label="Date of birth"
+            type="date"
+            max={new Date().toISOString().slice(0, 10)}
+            value={dateOfBirth}
+            onChange={(event) => setDateOfBirth(event.target.value)}
+          />
+          <Input label="Emergency contact" value={emergencyContact} onChange={(event) => setEmergencyContact(event.target.value)} />
+        </div>
+        <Input label="Address" value={addressLine} onChange={(event) => setAddressLine(event.target.value)} />
+        <Input label="City" value={city} onChange={(event) => setCity(event.target.value)} />
+        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-[#fbfcfe] px-3 py-2.5">
+          <input
+            type="checkbox"
+            className="h-4 w-4 accent-brand-600"
+            checked={isActive}
+            onChange={(event) => setIsActive(event.target.checked)}
+          />
+          <span className="text-[12px] font-medium text-navy-700">Account active (patient can sign in and book)</span>
+        </label>
+      </div>
+    </Modal>
   );
 }
 

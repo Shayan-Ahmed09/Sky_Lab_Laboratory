@@ -305,35 +305,6 @@ const TESTS: TestSeed[] = [
   },
 ];
 
-const MEDICAL_DISCLAIMER =
-  'This is an AI-assisted explanation for general information only. It is not a diagnosis and does not replace advice from a qualified healthcare professional. Discuss your report, symptoms and medical history with your doctor.';
-
-function aiExplanation(parts: {
-  summary: string;
-  observations: string[];
-  outOfRange: string[];
-  limitations?: string[];
-  questions?: string[];
-}) {
-  return {
-    summary: parts.summary,
-    observations: parts.observations,
-    out_of_range_explanations: parts.outOfRange,
-    limitations:
-      parts.limitations ?? [
-        'This explanation uses only the results and reference ranges supplied by the laboratory.',
-        'Reference ranges can differ between laboratories and clinical settings.',
-        'It does not account for your symptoms, medicines or medical history.',
-      ],
-    suggested_questions_for_the_doctor:
-      parts.questions ?? [
-        'Do these results need to be interpreted alongside my previous reports?',
-        'Are any follow-up tests or changes to my care needed?',
-      ],
-    medical_disclaimer: MEDICAL_DISCLAIMER,
-  };
-}
-
 export async function seedSettings(q: Queryable): Promise<void> {
   const existing = await q.query<{ key: string }>('SELECT key FROM app_settings WHERE key = $1', ['general']);
   if (existing.length === 0) {
@@ -655,7 +626,6 @@ async function insertDemoReport(
     patientId: string;
     publishedDaysAgo: number;
     results: DemoResult[];
-    ai: ReturnType<typeof aiExplanation>;
   },
 ): Promise<void> {
   const existing = await q.query<Row>('SELECT id FROM reports WHERE booking_id = $1', [input.bookingId]);
@@ -694,11 +664,10 @@ async function insertDemoReport(
   const rows = await q.query<Row>(
     `INSERT INTO reports (
       id, booking_id, patient_id, version, status, storage_path, file_name, file_type, file_size,
-      ai_draft, ai_approved, ai_provider, ai_model, ai_generated_at, uploaded_by, reviewed_by,
-      published_at, created_at, updated_at
+      uploaded_by, reviewed_by, published_at, created_at, updated_at
     ) VALUES (
       $1,$2,$3,1,'published',$4,$5,'application/pdf',$6,
-      $7::jsonb,$7::jsonb,'demo',$8,$9,$10,$10,$11,$11,$11
+      $7,$7,$8,$8,$8
     )
     ON CONFLICT (booking_id, version) DO NOTHING
     RETURNING id`,
@@ -709,9 +678,6 @@ async function insertDemoReport(
       storagePath,
       `skylab-demo-${input.bookingId.slice(0, 8)}.pdf`,
       pdf.length,
-      JSON.stringify(input.ai),
-      'skylab-demo-explainer',
-      daysAgoIso(input.publishedDaysAgo + 0.2),
       DEMO_IDS.admin,
       publishedAt,
     ],
@@ -955,16 +921,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
         comment: 'Fasting sample.',
       },
     ],
-    ai: aiExplanation({
-      summary:
-        'This synthetic report includes an HbA1c of 5.4% and a fasting glucose of 96 mg/dL. Both results are within the reference ranges supplied for this demonstration report. HbA1c reflects average blood glucose over roughly the previous two to three months, while fasting glucose reflects a single measurement after fasting.',
-      observations: [
-        'HbA1c: 5.4% (supplied reference range 4.0–5.6%).',
-        'Fasting glucose: 96 mg/dL (supplied reference range 70–99 mg/dL).',
-        'Both measurements fall within the ranges provided by the laboratory.',
-      ],
-      outOfRange: [],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -984,16 +940,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
         comment: 'Fictional demonstration value.',
       },
     ],
-    ai: aiExplanation({
-      summary:
-        'The HbA1c result in this synthetic report is 5.6%, which sits at the upper boundary of the supplied 4.0–5.6% reference range. A single result should be interpreted with your clinical history and other measurements.',
-      observations: ['HbA1c: 5.6% (supplied reference range 4.0–5.6%).'],
-      outOfRange: [],
-      limitations: [
-        'The result sits at the upper boundary of the supplied range; the laboratory report should be reviewed directly.',
-        'This explanation is based only on one synthetic measurement.',
-      ],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -1013,17 +959,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
         comment: 'Fictional demonstration value.',
       },
     ],
-    ai: aiExplanation({
-      summary:
-        'In this synthetic report, HbA1c is 5.9%, which is above the supplied reference range of 4.0–5.6%. HbA1c estimates average blood glucose over roughly the previous two to three months.',
-      observations: [
-        'HbA1c: 5.9% (supplied reference range 4.0–5.6%).',
-        'The value is above the upper limit of the range supplied with the report.',
-      ],
-      outOfRange: [
-        'HbA1c is higher than the supplied upper reference limit. This type of result can be discussed with a healthcare professional in the context of your symptoms, history and other tests.',
-      ],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -1037,24 +972,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
       { parameter: 'HDL Cholesterol', testName: 'Lipid Profile', value: 48, unit: 'mg/dL', min: 40, refText: '> 40', flag: 'normal' },
       { parameter: 'Triglycerides', testName: 'Lipid Profile', value: 145, unit: 'mg/dL', max: 150, refText: '< 150', flag: 'normal' },
     ],
-    ai: aiExplanation({
-      summary:
-        'This synthetic lipid profile shows total cholesterol and LDL cholesterol above the supplied reference limits, with HDL cholesterol and triglycerides reported within them. Lipid measurements are typically interpreted together with other cardiovascular risk information.',
-      observations: [
-        'Total cholesterol: 208 mg/dL (supplied reference: below 200 mg/dL).',
-        'LDL cholesterol: 132 mg/dL (supplied reference: below 100 mg/dL).',
-        'HDL cholesterol: 48 mg/dL (supplied reference: above 40 mg/dL).',
-        'Triglycerides: 145 mg/dL (supplied reference: below 150 mg/dL).',
-      ],
-      outOfRange: [
-        'Total cholesterol is above the supplied upper limit.',
-        'LDL cholesterol is above the supplied upper limit.',
-      ],
-      questions: [
-        'How do these lipid values relate to my overall cardiovascular risk?',
-        'Would repeating this test after a confirmed fasting period be useful?',
-      ],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -1067,16 +984,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
       { parameter: 'White Blood Cells', testName: 'Complete Blood Count (CBC)', value: 6.2, unit: '10^3/µL', min: 4.0, max: 11.0, flag: 'normal' },
       { parameter: 'Platelets', testName: 'Complete Blood Count (CBC)', value: 245, unit: '10^3/µL', min: 150, max: 450, flag: 'normal' },
     ],
-    ai: aiExplanation({
-      summary:
-        'This synthetic CBC reports haemoglobin, white blood cell count and platelet count within the ranges supplied with the report. A CBC is a broad blood assessment and individual values should be interpreted by a clinician.',
-      observations: [
-        'Haemoglobin: 13.8 g/dL (supplied range 13.0–17.0 g/dL).',
-        'White blood cells: 6.2 ×10³/µL (supplied range 4.0–11.0 ×10³/µL).',
-        'Platelets: 245 ×10³/µL (supplied range 150–450 ×10³/µL).',
-      ],
-      outOfRange: [],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -1096,12 +1003,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
         comment: 'Fictional demonstration value.',
       },
     ],
-    ai: aiExplanation({
-      summary:
-        'The HbA1c in this synthetic report is 5.5%, within the supplied 4.0–5.6% reference range. HbA1c is an estimate of average blood glucose over roughly the previous two to three months.',
-      observations: ['HbA1c: 5.5% (supplied reference range 4.0–5.6%).'],
-      outOfRange: [],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -1121,12 +1022,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
         comment: 'Fictional demonstration value.',
       },
     ],
-    ai: aiExplanation({
-      summary:
-        'This synthetic report shows an HbA1c of 6.1%, above the supplied reference range of 4.0–5.6%. This explanation is provided for demonstration only.',
-      observations: ['HbA1c: 6.1% (supplied reference range 4.0–5.6%).'],
-      outOfRange: ['HbA1c is above the upper limit supplied with the report.'],
-    }),
   });
 
   await insertDemoReport(q, {
@@ -1138,15 +1033,6 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
       { parameter: 'TSH', testName: 'Thyroid-Stimulating Hormone (TSH)', value: 2.4, unit: 'mIU/L', min: 0.4, max: 4.0, flag: 'normal' },
       { parameter: 'Haemoglobin', testName: 'Complete Blood Count (CBC)', value: 12.1, unit: 'g/dL', min: 12.0, max: 15.5, refText: '12.0 - 15.5 (female range)', flag: 'normal' },
     ],
-    ai: aiExplanation({
-      summary:
-        'This synthetic report includes TSH and haemoglobin values within the ranges supplied with the report. Reference ranges can differ between laboratories and patient groups.',
-      observations: [
-        'TSH: 2.4 mIU/L (supplied range 0.4–4.0 mIU/L).',
-        'Haemoglobin: 12.1 g/dL (supplied range 12.0–15.5 g/dL).',
-      ],
-      outOfRange: [],
-    }),
   });
 
   const notifications = [
@@ -1184,7 +1070,7 @@ export async function seedDemoData(q: Queryable, testsByCode: Map<string, Row>):
       id: 'd1000000-0000-4000-8000-000000000004',
       type: 'report_published',
       title: 'Lipid profile published',
-      message: 'A new report is available with an approved AI-assisted explanation.',
+      message: 'A new laboratory report is available in My Reports.',
       entityType: 'report',
       entityId: 'c1000000-0000-4000-8000-000000000007',
       isRead: true,

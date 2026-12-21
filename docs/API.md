@@ -48,9 +48,7 @@ The server verifies the token, loads the profile, and enforces the role. No clie
 | 413 | `PAYLOAD_TOO_LARGE` | Upload exceeds `MAX_UPLOAD_MB` |
 | 429 | `RATE_LIMITED` | Rate limit exceeded |
 | 500 | `INTERNAL_ERROR` | Unexpected server error (generic message) |
-| 503 | `AI_NOT_CONFIGURED` | AI provider missing |
 | 503 | `STORAGE_ERROR` | Report storage failed |
-| 503 | `AI_UNAVAILABLE` | Provider failed/timed out/invalid JSON |
 
 ---
 
@@ -85,11 +83,10 @@ Public, safe configuration for the SPA. Never includes secrets.
     "authMode": "dev",
     "storageMode": "local",
     "demoMode": true,
-    "aiEnabled": false,
     "maxUploadMb": 10,
     "supabaseUrl": null,
     "supabaseAnonKey": null,
-    "ai": { "configured": false, "provider": "openai-compatible", "model": null }
+    "authProviders": { "google": false }
   }
 }
 ```
@@ -130,6 +127,9 @@ Auth. Current user + patient details.
 
 ### `PATCH /api/profile`
 Auth. Body: `{ fullName?, phone?, dateOfBirth?, addressLine?, city?, emergencyContact? }`. Updates `profiles.full_name` and upserts `patient_details`. Returns the updated profile.
+
+### `POST /api/profile/password`
+Auth. Body: `{ currentPassword, newPassword }` (new password at least 8 characters, different from the current one). Rate-limited. Verifies the current password with Supabase Auth using the anon key, then updates the password with the service-role client. Returns `{ changed: true }` and records `profile.password_changed` in the audit log. On local dev-mode deployments returns `400` with a clear explanation because no password store is used.
 
 ---
 
@@ -229,7 +229,7 @@ Query: `search?`, `category?`, `dateFrom?`, `dateTo?`, `page`, `pageSize`.
 Returns `{ items, total, page, pageSize }`.
 
 ### `GET /api/reports/:id`
-Returns `{ report }` including structured results, flags and the approved explanation. `storage_path`, `uploaded_by` and `reviewed_by` are removed.
+Returns `{ report }` including structured results and flags. `storage_path`, `uploaded_by` and `reviewed_by` are removed.
 
 ### `GET /api/reports/:id/download`
 Returns `{ url, expiresIn }`. The URL is a 5-minute signed link — Supabase signed URL in production, HMAC-signed `/api/files/:token` locally. Downloading the link does not require the Bearer token, but it expires quickly and is unguessable.
@@ -332,13 +332,19 @@ Empty arrays/zeros are real empty states, not placeholders.
 
 | Method | Path | Description |
 | --- | --- | --- |
-| GET | `/api/admin/analytics` | `{ overview, charts, test_options, report_status }` |
-| GET | `/api/admin/ai-status` | `{ configured, provider, model }` |
-| GET | `/api/admin/patients?search&page&pageSize` | Patient directory with booking/report counts |
+| GET | `/api/admin/analytics` | `{ overview, charts, test_options, report_status }`. `overview` includes counts (patients, tests, bookings by confirmed/completed/cancelled/pending, pending/published reports, payments awaiting verification), `todays_schedule`, `pending_queue`, and `recent_bookings` / `recent_patients` / `recent_reports` |
+| GET | `/api/admin/patients?search&city&status&page&pageSize` | Patient directory with booking/report counts, filters (`status` = `active` \| `inactive`) and the distinct `cities` list |
 | GET | `/api/admin/patients/:id` | Patient details + recent bookings/reports |
+| PATCH | `/api/admin/patients/:id` | Body: `{ fullName?, phone?, dateOfBirth?, addressLine?, city?, emergencyContact?, isActive? }`. Authorised patient correction; audited as `patient.updated` |
 | GET | `/api/admin/audit?search&action&entityType&page&pageSize` | Append-only audit log |
 | GET | `/api/admin/settings` | `{ settings }` |
 | PATCH | `/api/admin/settings` | Update laboratory settings (audited) |
+| GET | `/api/admin/export/bookings?search&status&category&dateFrom&dateTo` | Filter-aware CSV export (up to 2,000 rows, audited) |
+| GET | `/api/admin/export/patients?search&city&status` | CSV export of the patient directory (audited) |
+| GET | `/api/admin/export/reports?status&search` | CSV export of the report pipeline (audited) |
+| GET | `/api/admin/export/audit?search&action&entityType` | CSV export of the activity log (audited) |
+
+CSV responses use `Content-Type: text/csv; charset=utf-8`, `Content-Disposition: attachment` and a UTF-8 BOM. Cells are escaped and spreadsheet formula prefixes are neutralised. All export routes require an authenticated administrator.
 
 Settings body:
 
@@ -380,17 +386,24 @@ processing → report_ready (only with a published report) | cancelled
 report_ready → completed
 ```
 
+### Tests and categories
+
+| Method | Path | Body | Description |
+| --- | --- | --- | --- |
+| GET | `/api/admin/tests` | – | All tests + categories |
+| POST | `/api/admin/tests` | Test fields | Create test |
+| PATCH | `/api/admin/tests/:id` | Partial test fields | Update test |
+| PATCH | `/api/admin/tests/:id/status` | `{ isActive }` | Enable/disable a test |
+| DELETE | `/api/admin/tests/:id` | – | Delete a test only when no booking references it (`409` otherwise; disable it instead). Audited as `test.deleted` |
+| POST/PATCH | `/api/admin/tests/categories[/:id]` | Category fields | Manage categories |
+
 ### Reports
 
 | Method | Path | Body | Description |
 | --- | --- | --- | --- |
-| GET | `/api/admin/reports?status&search&page&pageSize` | – | Pipeline list with AI draft flags |
-| GET | `/api/admin/reports/ai-status` | – | Provider availability |
-| GET | `/api/admin/reports/:id` | – | Full report incl. draft/approved explanation and results |
+| GET | `/api/admin/reports?status&search&page&pageSize` | – | Pipeline list with status and result counts |
+| GET | `/api/admin/reports/:id` | – | Full report incl. structured results |
 | PATCH | `/api/admin/reports/:id/results` | `{ items: [...] }` | Replace structured results; flags recomputed |
-| POST | `/api/admin/reports/:id/ai-review` | – | Generate AI draft from structured values |
-| PATCH | `/api/admin/reports/:id/ai-review` | explanation | Save an edited draft |
-| POST | `/api/admin/reports/:id/ai-review/approve` | explanation? | Approve (optionally with final edits) |
 | POST | `/api/admin/reports/:id/publish` | `{}` | Publish, supersede previous version, notify patient |
 
 Result item:
@@ -411,25 +424,12 @@ Result item:
 
 A numeric **or** text value is required per row. `referenceMin ≤ referenceMax` when both are present. Flag is computed as `low`, `normal`, `high` or `unknown`.
 
-Explanation object:
-
-```json
-{
-  "summary": "Patient-friendly summary (20–2500 chars).",
-  "observations": ["..."],
-  "out_of_range_explanations": ["..."],
-  "limitations": ["..."],
-  "suggested_questions_for_the_doctor": ["..."],
-  "medical_disclaimer": "Informational only; not a diagnosis (20–1500 chars)."
-}
-```
-
 Report rules:
 - Published/superseded versions cannot be edited (`409`); upload a new version instead.
 - Only one non-published draft per booking — publish or continue it before uploading another.
 - Publishing requires the booking not to be cancelled/rejected.
 - Publishing sets the booking to `report_ready` and creates a patient notification.
-- No AI provider → `503 AI_NOT_CONFIGURED`; manual explanations still work.
+- Results and the official file are prepared manually by laboratory staff; patients see only published reports.
 
 ### Payments
 
@@ -507,17 +507,11 @@ curl -s -X PATCH http://localhost:5000/api/admin/reports/$REPORT_ID/results \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"items":[{"parameterName":"Haemoglobin","valueNumeric":13.8,"unit":"g/dL","referenceMin":13,"referenceMax":17}]}'
 
-# 4. (Optional) AI draft, then edit/approve
-curl -s -X POST http://localhost:5000/api/admin/reports/$REPORT_ID/ai-review \
-  -H "Authorization: Bearer $TOKEN"
-
-# 5. Approve and publish
-curl -s -X POST http://localhost:5000/api/admin/reports/$REPORT_ID/ai-review/approve \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}'
+# 4. Publish the reviewed report
 curl -s -X POST http://localhost:5000/api/admin/reports/$REPORT_ID/publish \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{}'
 
-# 6. Patient sees only the published version and gets a short-lived link
+# 5. Patient sees only the published version and gets a short-lived link
 curl -s http://localhost:5000/api/reports/$REPORT_ID \
   -H "Authorization: Bearer $PATIENT_TOKEN"
 curl -s http://localhost:5000/api/reports/$REPORT_ID/download \

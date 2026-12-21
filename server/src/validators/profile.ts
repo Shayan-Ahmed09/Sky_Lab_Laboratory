@@ -29,3 +29,20 @@ export const updateProfileSchema = z
     emergencyContact: optionalPhoneSchema,
   })
   .strict();
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, 'Enter your current password.')
+      .max(72, 'Passwords can be at most 72 characters.'),
+    newPassword: z
+      .string()
+      .min(8, 'Use a new password with at least 8 characters.')
+      .max(72, 'Passwords can be at most 72 characters.'),
+  })
+  .strict()
+  .refine((value) => value.currentPassword !== value.newPassword, {
+    message: 'Choose a new password that is different from your current password.',
+    path: ['newPassword'],
+  });

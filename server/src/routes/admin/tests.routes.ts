@@ -7,11 +7,13 @@ import {
   categoryExists,
   createCategory,
   createTest,
+  deleteTest,
   getTest,
   listCategories,
   listTests,
   setTestActive,
   testCodeExists,
+  testUsageCount,
   updateCategory,
   updateTest,
 } from '../../repositories/tests.repo';
@@ -135,6 +137,27 @@ adminTestsRouter.patch(
       is_active: req.body.isActive,
     });
     ok(res, { test: await getTest(db, req.params.id) });
+  }),
+);
+
+adminTestsRouter.delete(
+  '/:id',
+  validate({ params: idParamSchema }),
+  asyncHandler(async (req, res) => {
+    const db = getDb();
+    const existing = await getTest(db, req.params.id);
+    if (!existing) throw notFound('Test not found.');
+    const usage = await testUsageCount(db, req.params.id);
+    if (usage > 0) {
+      throw conflict(
+        `This test is included in ${usage} booking record${usage === 1 ? '' : 's'} and cannot be deleted. Disable it instead to keep booking history intact.`,
+      );
+    }
+    await deleteTest(db, req.params.id);
+    await writeAudit(db, req.user!, 'test.deleted', 'lab_test', req.params.id, {
+      test_code: existing.test_code,
+    });
+    ok(res, { deleted: true });
   }),
 );
 

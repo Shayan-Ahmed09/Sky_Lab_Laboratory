@@ -5,6 +5,24 @@ import { POLICIES_SQL } from './policies';
 import { logger } from '../lib/logger';
 
 const POLICY_VERSION = '20260101000003_policies';
+const AI_REMOVAL_VERSION = '20260101000004_remove_ai';
+
+// Removes the retired report-generation columns and statuses from databases
+// created before those features were removed. Safe to run more than once.
+const AI_REMOVAL_SQL = `
+ALTER TABLE reports DROP COLUMN IF EXISTS ai_draft;
+ALTER TABLE reports DROP COLUMN IF EXISTS ai_approved;
+ALTER TABLE reports DROP COLUMN IF EXISTS ai_provider;
+ALTER TABLE reports DROP COLUMN IF EXISTS ai_model;
+ALTER TABLE reports DROP COLUMN IF EXISTS ai_generated_at;
+UPDATE reports
+   SET status = 'processing_review'
+ WHERE status IN ('ai_review_pending', 'awaiting_admin_publication');
+ALTER TABLE reports DROP CONSTRAINT IF EXISTS reports_status_check;
+ALTER TABLE reports
+  ADD CONSTRAINT reports_status_check
+  CHECK (status IN ('uploaded', 'processing_review', 'published', 'superseded'));
+`;
 
 async function ensureMigrationTable(q: Queryable): Promise<void> {
   await q.query(`
@@ -42,6 +60,12 @@ export async function runMigrations(db: Db = getDb()): Promise<void> {
     logger.info('db', `Applying payments schema ${PAYMENT_SCHEMA_VERSION}`);
     await db.exec(PAYMENT_SCHEMA_SQL);
     await markApplied(db, PAYMENT_SCHEMA_VERSION);
+  }
+
+  if (!(await isApplied(db, AI_REMOVAL_VERSION))) {
+    logger.info('db', `Applying cleanup migration ${AI_REMOVAL_VERSION}`);
+    await db.exec(AI_REMOVAL_SQL);
+    await markApplied(db, AI_REMOVAL_VERSION);
   }
 
   // RLS/storage policies only make sense on Supabase (auth schema + storage).

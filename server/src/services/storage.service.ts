@@ -5,11 +5,16 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { env } from '../config/env';
 import { logger } from '../lib/logger';
 
+export interface SignedUrlOptions {
+  /** When set, the storage provider returns Content-Disposition: attachment with this file name. */
+  download?: string;
+}
+
 export interface StorageService {
   readonly mode: 'supabase' | 'local';
   put(key: string, data: Buffer, contentType: string): Promise<void>;
   /** Short-lived, unguessable URL. Ownership must be checked before calling. */
-  signedUrl(key: string, expiresInSeconds?: number): Promise<string>;
+  signedUrl(key: string, expiresInSeconds?: number, options?: SignedUrlOptions): Promise<string>;
   readLocal(key: string): Promise<Buffer>;
   remove(key: string): Promise<void>;
 }
@@ -121,10 +126,14 @@ class SupabaseStorage implements StorageService {
     if (error) throw new Error(`Storage upload failed: ${error.message}`);
   }
 
-  async signedUrl(key: string, expiresInSeconds = 300): Promise<string> {
+  async signedUrl(
+    key: string,
+    expiresInSeconds = 300,
+    options?: SignedUrlOptions,
+  ): Promise<string> {
     const { data, error } = await this.client.storage
       .from(this.bucket)
-      .createSignedUrl(key, expiresInSeconds);
+      .createSignedUrl(key, expiresInSeconds, options?.download ? { download: options.download } : undefined);
     if (error || !data?.signedUrl) {
       throw new Error(`Could not create a download link: ${error?.message ?? 'unknown error'}`);
     }

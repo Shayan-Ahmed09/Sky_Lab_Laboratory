@@ -165,6 +165,19 @@ export async function setTestActive(q: Queryable, id: string, active: boolean): 
   return rows[0] ?? null;
 }
 
+export async function testUsageCount(q: Queryable, id: string): Promise<number> {
+  const rows = await q.query<Row>(
+    'SELECT count(*)::int AS count FROM booking_tests WHERE test_id = $1',
+    [id],
+  );
+  return Number(rows[0]?.count ?? 0);
+}
+
+export async function deleteTest(q: Queryable, id: string): Promise<boolean> {
+  const rows = await q.query<Row>('DELETE FROM lab_tests WHERE id = $1 RETURNING id', [id]);
+  return Boolean(rows[0]);
+}
+
 export async function categoryExists(q: Queryable, id: string): Promise<boolean> {
   const rows = await q.query<Row>('SELECT id FROM test_categories WHERE id = $1', [id]);
   return Boolean(rows[0]);

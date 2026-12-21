@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Download,
   Filter,
   Search,
   ShieldCheck,
@@ -15,7 +16,9 @@ import {
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { useToast } from '@/components/ui/Toast';
+import { EmptyState, ErrorState, SkeletonTable } from '@/components/ui/Feedback';
+import { saveBlob } from '@/lib/download';
 import { cn, formatDateTime, humanizeAction, titleCase } from '@/lib/utils';
 
 const ENTITY_TYPES = [
@@ -48,6 +51,8 @@ export default function AdminAuditPage() {
   const [entityType, setEntityType] = useState('');
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const toast = useToast();
   const debounced = useDebouncedValue(search, 300);
   const pageSize = 20;
 
@@ -75,6 +80,23 @@ export default function AdminAuditPage() {
     setPage(1);
   };
 
+  const exportCsv = async () => {
+    setExporting(true);
+    try {
+      const { blob, fileName } = await api.admin.exports.audit({
+        search: debounced || undefined,
+        action: action || undefined,
+        entityType: entityType || undefined,
+      });
+      saveBlob(blob, fileName);
+      toast.success('Activity log exported', 'The CSV download has started.');
+    } catch (error) {
+      toast.error('Export failed', error instanceof Error ? error.message : undefined);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -85,9 +107,19 @@ export default function AdminAuditPage() {
             An append-only record of administrative actions, booking decisions and report publication.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
-          <ShieldCheck className="h-3 w-3 text-brand-500" /> Admin-only · immutable
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            loading={exporting}
+            onClick={() => void exportCsv()}
+            leftIcon={<Download className="h-4 w-4" />}
+          >
+            Export CSV
+          </Button>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+            <ShieldCheck className="h-3 w-3 text-brand-500" /> Admin-only · immutable
+          </span>
+        </div>
       </div>
 
       <div className="surface overflow-hidden">
@@ -132,9 +164,7 @@ export default function AdminAuditPage() {
             <ErrorState title="Audit log could not be loaded" message={(auditQuery.error as Error)?.message} onRetry={() => void auditQuery.refetch()} />
           </div>
         ) : auditQuery.isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 8 }).map((_, index) => <Skeleton key={index} className="h-12 w-full" />)}
-          </div>
+          <SkeletonTable rows={8} columns={6} />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<Activity className="h-6 w-6" />}

@@ -66,7 +66,7 @@ describe('status tone metadata', () => {
 
   it('maps report statuses, including superseded versions', () => {
     expect(reportTone('published').label).toBe('Published');
-    expect(reportTone('ai_review_pending').label).toBe('AI draft pending');
+    expect(reportTone('processing_review').label).toBe('Under review');
     expect(reportTone('superseded').label).toBe('Superseded');
     expect(reportTone('unknown-status').label).toBeTruthy();
   });

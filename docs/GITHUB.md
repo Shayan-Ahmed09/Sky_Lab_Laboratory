@@ -105,7 +105,7 @@ The second command should print a matching `.gitignore` rule for each path.
 You can also scan tracked files:
 
 ```powershell
-git grep -n -I -E "sb_secret_|service_role|SUPABASE_SERVICE_ROLE_KEY=.+|DATABASE_URL=postgres|EASYPAISA_PASSWORD=.+|AI_API_KEY=.+"
+git grep -n -I -E "sb_secret_|service_role|SUPABASE_SERVICE_ROLE_KEY=.+|DATABASE_URL=postgres|EASYPAISA_PASSWORD=.+"
 ```
 
 The `.env.example` file contains empty variable names, which is safe. Real keys
@@ -120,7 +120,7 @@ must never appear. If a secret is committed:
 
 - Keep the repository **private** while it contains project coursework or any
   deployment details.
-- Add a short repository description: "AI-assisted lab booking, home sample
+- Add a short repository description: "Lab booking, home sample
   collection and report management platform."
 - Do not add screenshots containing real patient data, phone numbers, addresses
   or payment receipts.

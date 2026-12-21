@@ -43,8 +43,7 @@ export async function insertReport(
 export async function getReport(q: Queryable, id: string): Promise<Row | null> {
   const rows = await q.query<Row>(
     `SELECT r.id, r.booking_id, r.patient_id, r.version, r.status, r.storage_path, r.file_name,
-            r.file_type, r.file_size, r.ai_draft, r.ai_approved, r.ai_provider, r.ai_model,
-            r.ai_generated_at, r.uploaded_by, r.reviewed_by, r.published_at, r.created_at, r.updated_at,
+            r.file_type, r.file_size, r.uploaded_by, r.reviewed_by, r.published_at, r.created_at, r.updated_at,
             b.reference AS booking_reference, b.status AS booking_status,
             to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date, b.window_label,
             p.full_name AS patient_name, p.email AS patient_email
@@ -124,11 +123,6 @@ export async function updateReportFields(
   id: string,
   fields: {
     status?: string;
-    ai_draft?: unknown;
-    ai_approved?: unknown;
-    ai_provider?: string | null;
-    ai_model?: string | null;
-    ai_generated_at?: string | null;
     reviewed_by?: string | null;
     published_at?: string | null;
   },
@@ -137,10 +131,8 @@ export async function updateReportFields(
   const params: unknown[] = [];
   for (const [key, value] of Object.entries(fields)) {
     if (value === undefined) continue;
-    params.push(key.startsWith('ai_') && key !== 'ai_provider' && key !== 'ai_model' && key !== 'ai_generated_at'
-      ? JSON.stringify(value)
-      : value);
-    sets.push(`${key} = $${params.length}${key === 'ai_draft' || key === 'ai_approved' ? '::jsonb' : ''}`);
+    params.push(value);
+    sets.push(`${key} = $${params.length}`);
   }
   if (!sets.length) return getReport(q, id);
   params.push(id);
@@ -194,22 +186,23 @@ export async function listPatientReports(
     conditions.push(`b.collection_date <= $${params.length}::date`);
   }
   const where = conditions.join(' AND ');
-  const countRows = await q.query<Row>(
-    `SELECT count(*)::int AS total FROM reports r JOIN bookings b ON b.id = r.booking_id WHERE ${where}`,
-    params,
-  );
-  const items = await q.query<Row>(
-    `SELECT r.id, r.version, r.file_name, r.file_type, r.file_size, r.status,
-            to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
-            r.published_at, r.created_at, r.booking_id, b.reference AS booking_reference,
-            r.ai_approved IS NOT NULL AS has_ai_explanation,
-            (SELECT count(*)::int FROM report_result_items i WHERE i.report_id = r.id) AS result_count
-     FROM reports r JOIN bookings b ON b.id = r.booking_id
-     WHERE ${where}
-     ORDER BY r.published_at DESC NULLS LAST
-     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-    [...params, filters.limit, filters.offset],
-  );
+  const [countRows, items] = await Promise.all([
+    q.query<Row>(
+      `SELECT count(*)::int AS total FROM reports r JOIN bookings b ON b.id = r.booking_id WHERE ${where}`,
+      params,
+    ),
+    q.query<Row>(
+      `SELECT r.id, r.version, r.file_name, r.file_type, r.file_size, r.status,
+              to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
+              r.published_at, r.created_at, r.booking_id, b.reference AS booking_reference,
+              (SELECT count(*)::int FROM report_result_items i WHERE i.report_id = r.id) AS result_count
+       FROM reports r JOIN bookings b ON b.id = r.booking_id
+       WHERE ${where}
+       ORDER BY r.published_at DESC NULLS LAST
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, filters.limit, filters.offset],
+    ),
+  ]);
   return { items: await attachReportTests(q, items), total: countRows[0]?.total ?? 0 };
 }
 
@@ -252,24 +245,25 @@ export async function listAdminReports(
     );
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const countRows = await q.query<Row>(
-    `SELECT count(*)::int AS total FROM reports r
-     JOIN bookings b ON b.id = r.booking_id JOIN profiles p ON p.id = r.patient_id ${where}`,
-    params,
-  );
-  const items = await q.query<Row>(
-    `SELECT r.id, r.version, r.status, r.file_name, r.file_size, r.published_at, r.created_at,
-            r.booking_id, b.reference AS booking_reference, b.status AS booking_status,
-            p.full_name AS patient_name, p.email AS patient_email,
-            r.ai_draft IS NOT NULL AS has_ai_draft, r.ai_approved IS NOT NULL AS has_ai_approved
-     FROM reports r
-     JOIN bookings b ON b.id = r.booking_id
-     JOIN profiles p ON p.id = r.patient_id
-     ${where}
-     ORDER BY r.created_at DESC
-     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-    [...params, filters.limit, filters.offset],
-  );
+  const [countRows, items] = await Promise.all([
+    q.query<Row>(
+      `SELECT count(*)::int AS total FROM reports r
+       JOIN bookings b ON b.id = r.booking_id JOIN profiles p ON p.id = r.patient_id ${where}`,
+      params,
+    ),
+    q.query<Row>(
+      `SELECT r.id, r.version, r.status, r.file_name, r.file_size, r.published_at, r.created_at,
+              r.booking_id, b.reference AS booking_reference, b.status AS booking_status,
+              p.full_name AS patient_name, p.email AS patient_email
+       FROM reports r
+       JOIN bookings b ON b.id = r.booking_id
+       JOIN profiles p ON p.id = r.patient_id
+       ${where}
+       ORDER BY r.created_at DESC
+       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, filters.limit, filters.offset],
+    ),
+  ]);
   return { items, total: countRows[0]?.total ?? 0 };
 }
 

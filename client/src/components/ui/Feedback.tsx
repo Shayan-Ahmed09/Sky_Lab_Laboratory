@@ -30,6 +30,100 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton h-4 w-full', className)} />;
 }
 
+/** Skeleton rows that mirror the layout of data tables while they load. */
+export function SkeletonTable({
+  rows = 6,
+  columns = 6,
+  className,
+}: {
+  rows?: number;
+  columns?: number;
+  className?: string;
+}) {
+  const template = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
+  return (
+    <div className={cn('space-y-3 p-4', className)} aria-hidden>
+      <div className="grid gap-3 rounded-lg bg-navy-50/70 px-3 py-2.5" style={template}>
+        {Array.from({ length: columns }).map((_, index) => (
+          <Skeleton key={index} className="h-2.5 w-2/3" />
+        ))}
+      </div>
+      {Array.from({ length: rows }).map((_, rowIndex) => (
+        <div key={rowIndex} className="grid items-center gap-3 px-3 py-1" style={template}>
+          {Array.from({ length: columns }).map((__, columnIndex) => (
+            <Skeleton
+              key={columnIndex}
+              className={cn(
+                'h-3.5',
+                columnIndex === 0 ? 'w-4/5' : columnIndex === columns - 1 ? 'ml-auto w-1/2' : 'w-3/5',
+              )}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SkeletonCard({ className }: { className?: string }) {
+  return (
+    <div className={cn('surface space-y-3 p-5', className)} aria-hidden>
+      <Skeleton className="h-3 w-1/3" />
+      <Skeleton className="h-7 w-1/2" />
+      <Skeleton className="h-3 w-4/5" />
+      <Skeleton className="h-3 w-2/3" />
+    </div>
+  );
+}
+
+export function SectionLoader({ label = 'Loading…', className }: { label?: string; className?: string }) {
+  return (
+    <div className={cn('flex items-center justify-center py-10', className)} role="status">
+      <Spinner label={label} />
+    </div>
+  );
+}
+
+export function InlineLoader({ label = 'Working…' }: { label?: string }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-navy-400" role="status">
+      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {label}
+    </span>
+  );
+}
+
+export function ProgressBar({
+  value,
+  label,
+  className,
+}: {
+  value: number;
+  label?: string;
+  className?: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  return (
+    <div className={cn('space-y-1.5', className)}>
+      <div className="flex items-center justify-between text-[10.5px] font-medium text-navy-500">
+        <span>{label ?? 'Uploading…'}</span>
+        <span>{clamped}%</span>
+      </div>
+      <div
+        className="h-2 overflow-hidden rounded-full bg-navy-100"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={clamped}
+      >
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400 transition-[width] duration-200"
+          style={{ width: `${clamped}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function EmptyState({
   icon,
   title,

@@ -1,11 +1,10 @@
 import crypto from 'node:crypto';
 import { getDb } from '../db/adapter';
-import { badRequest, conflict, notFound, serviceUnavailable } from '../lib/errors';
+import { conflict, notFound, serviceUnavailable } from '../lib/errors';
 import { validateReportFile } from '../lib/files';
 import {
   getReport,
   getReportDetail,
-  getResultItems,
   insertReport,
   listAdminReports,
   listPatientReports,
@@ -18,7 +17,6 @@ import { getBookingDetail } from '../repositories/bookings.repo';
 import { createNotification } from '../repositories/notifications.repo';
 import { writeAudit } from '../repositories/audit.repo';
 import { getStorage } from './storage.service';
-import { generateExplanation, type AiExplanation } from './ai.service';
 import type { AuthUser } from '../types/express';
 
 type ResultInput = {
@@ -127,7 +125,9 @@ export async function downloadReport(actor: AuthUser, id: string) {
       throw notFound('Report not found.');
     }
   }
-  const url = await getStorage().signedUrl(report.storage_path, 300);
+  const url = await getStorage().signedUrl(report.storage_path, 300, {
+    download: report.file_name,
+  });
   return {
     url,
     expiresIn: 300,
@@ -168,91 +168,11 @@ export async function updateReportResults(
 
   await replaceResultItems(getDb(), id, mapped);
   await updateReportFields(getDb(), id, {
-    status: report.ai_draft ? 'ai_review_pending' : 'processing_review',
+    status: 'processing_review',
   });
   await writeAudit(getDb(), admin, 'report.results_updated', 'report', id, {
     itemCount: mapped.length,
   });
-  return getReportDetail(getDb(), id);
-}
-
-export async function generateAiDraft(admin: AuthUser, id: string) {
-  const report = await getReportDetail(getDb(), id);
-  if (!report) throw notFound('Report not found.');
-  if (['published', 'superseded'].includes(report.status)) {
-    throw conflict('Published reports cannot be regenerated. Upload a new version instead.');
-  }
-  const results = await getResultItems(getDb(), id);
-  if (!results.length) {
-    throw badRequest('Enter structured result values before generating an AI explanation.');
-  }
-  const testNames = await getDb().query<{ test_name: string }>(
-    'SELECT DISTINCT test_name FROM booking_tests WHERE booking_id = $1',
-    [report.booking_id],
-  );
-
-  const explanation = await generateExplanation({
-    tests: testNames.map((row) => row.test_name),
-    results: results.map((result) => ({
-      test_name: result.test_name ?? 'Laboratory test',
-      parameter_name: result.parameter_name,
-      value:
-        result.value_numeric !== null && result.value_numeric !== undefined
-          ? String(result.value_numeric)
-          : String(result.value_text ?? ''),
-      unit: result.unit,
-      reference_range:
-        result.reference_text ??
-        (result.reference_min !== null || result.reference_max !== null
-          ? `${result.reference_min ?? ''} – ${result.reference_max ?? ''}`.trim()
-          : null),
-      flag: result.flag,
-      comment: result.comment,
-    })),
-  });
-
-  await updateReportFields(getDb(), id, {
-    ai_draft: explanation,
-    ai_provider: process.env.AI_PROVIDER || 'openai-compatible',
-    ai_model: process.env.AI_MODEL ?? null,
-    ai_generated_at: new Date().toISOString(),
-    status: 'ai_review_pending',
-  });
-  await writeAudit(getDb(), admin, 'report.ai_generated', 'report', id, {});
-  return getReportDetail(getDb(), id);
-}
-
-export async function saveAiDraft(admin: AuthUser, id: string, draft: AiExplanation) {
-  const report = await getReport(getDb(), id);
-  if (!report) throw notFound('Report not found.');
-  if (['published', 'superseded'].includes(report.status)) {
-    throw conflict('Published reports cannot be edited.');
-  }
-  await updateReportFields(getDb(), id, { ai_draft: draft, status: 'ai_review_pending' });
-  await writeAudit(getDb(), admin, 'report.ai_draft_edited', 'report', id, {});
-  return getReportDetail(getDb(), id);
-}
-
-export async function approveAiDraft(
-  admin: AuthUser,
-  id: string,
-  draft?: AiExplanation,
-) {
-  const report = await getReport(getDb(), id);
-  if (!report) throw notFound('Report not found.');
-  if (['published', 'superseded'].includes(report.status)) {
-    throw conflict('Published reports cannot be edited.');
-  }
-  const approved = draft ?? (report.ai_draft as AiExplanation | null);
-  if (!approved) throw badRequest('Generate or write an AI explanation before approving it.');
-
-  await updateReportFields(getDb(), id, {
-    ai_approved: approved,
-    ai_draft: draft ?? report.ai_draft,
-    reviewed_by: admin.id,
-    status: 'awaiting_admin_publication',
-  });
-  await writeAudit(getDb(), admin, 'report.ai_approved', 'report', id, {});
   return getReportDetail(getDb(), id);
 }
 
@@ -289,7 +209,7 @@ export async function publishReport(admin: AuthUser, id: string) {
       userId: report.patient_id,
       type: 'report_published',
       title: 'New report published',
-      message: 'A laboratory report is now available in My Reports. Review the approved explanation and download your file.',
+      message: 'A laboratory report is now available in My Reports. Review your results and download the official file.',
       entityType: 'report',
       entityId: id,
     });

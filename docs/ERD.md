@@ -158,11 +158,6 @@ erDiagram
         text file_name
         text file_type
         integer file_size
-        jsonb ai_draft
-        jsonb ai_approved
-        text ai_provider
-        text ai_model
-        timestamptz ai_generated_at
         uuid uploaded_by FK
         uuid reviewed_by FK
         timestamptz published_at
@@ -304,8 +299,6 @@ Append-only timeline. Records `from_status`, `to_status`, actor id and actor rol
 ### `reports`
 - One row per **version** of a report for a booking. `(booking_id, version)` is unique.
 - `storage_path` is the private object key. It is stripped from every patient response.
-- `ai_draft` / `ai_approved` store the validated JSON explanation. `ai_approved` is the patient-visible copy.
-- `ai_provider` / `ai_model` / `ai_generated_at` record provenance.
 - A partial unique index `reports_one_published_per_booking` guarantees at most one `published` row per booking.
 - `status` covers the review/publication lifecycle. Published rows are treated as immutable by the service layer.
 
@@ -368,13 +361,11 @@ Single-row JSON settings under the key `general`: default collection windows, cl
 2. **Workflow** — each status change appends history, updates the booking, creates a notification (where relevant) and writes an audit record in one transaction.
 3. **Report upload** — validate extension/MIME/magic bytes → store privately → insert `reports` version → audit. A second draft for the same booking is rejected.
 4. **Results** — replace the report's `report_result_items` atomically and compute flags. Published reports cannot be edited.
-5. **AI** — structured values only → provider → Zod validation → `ai_draft`, status `ai_review_pending`.
-6. **Approval** — administrator edits/approves → `ai_approved`, status `awaiting_admin_publication`.
-7. **Publication** — within a transaction: mark previous published report `superseded`, set the new one `published`, set the booking to `report_ready`, append history, notify the patient, audit.
-8. **Correction** — upload a new version; never mutate a published one.
-9. **Payment** — server computes the total from price snapshots + fee → insert/attach a payment for the booking (idempotent) → patient submits evidence privately → `pending_verification`.
-10. **Verification** — admin verify (paid) or reject (with reason); gateway payments are settled only by a signed callback. Each action appends `payment_events` + `audit_logs` and notifies the patient.
-11. **Refund** — closing a paid booking sets `refund_pending`; `refunded` is written only with a real confirmation reference.
+5. **Publication** — within a transaction: mark previous published report `superseded`, set the new one `published`, set the booking to `report_ready`, append history, notify the patient, audit.
+6. **Correction** — upload a new version; never mutate a published one.
+7. **Payment** — server computes the total from price snapshots + fee → insert/attach a payment for the booking (idempotent) → patient submits evidence privately → `pending_verification`.
+8. **Verification** — admin verify (paid) or reject (with reason); gateway payments are settled only by a signed callback. Each action appends `payment_events` + `audit_logs` and notifies the patient.
+9. **Refund** — closing a paid booking sets `refund_pending`; `refunded` is written only with a real confirmation reference.
 
 ---
 

@@ -389,7 +389,9 @@ export async function downloadReceipt(actor: AuthUser, id: string) {
     throw notFound('Payment not found.');
   }
   if (!payment.receipt_storage_path) throw notFound('No receipt was uploaded for this payment.');
-  const url = await getPaymentReceiptStorage().signedUrl(payment.receipt_storage_path, 300);
+  const url = await getPaymentReceiptStorage().signedUrl(payment.receipt_storage_path, 300, {
+    download: payment.receipt_file_name ?? undefined,
+  });
   return {
     url,
     expiresIn: 300,

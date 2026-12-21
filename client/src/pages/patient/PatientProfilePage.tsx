@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { CalendarDays, CheckCircle2, LogOut, Mail, MapPin, Phone, ShieldCheck, UserRound } from 'lucide-react';
+import { CalendarDays, CheckCircle2, KeyRound, LogOut, Mail, MapPin, Phone, ShieldCheck, UserRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
@@ -34,6 +34,26 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
+
+const passwordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password.').max(72),
+    newPassword: z
+      .string()
+      .min(8, 'Use a new password with at least 8 characters.')
+      .max(72, 'Passwords can be at most 72 characters.'),
+    confirmPassword: z.string().min(1, 'Confirm your new password.'),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    message: 'The new passwords do not match.',
+    path: ['confirmPassword'],
+  })
+  .refine((values) => values.newPassword !== values.currentPassword, {
+    message: 'Choose a new password that is different from your current password.',
+    path: ['newPassword'],
+  });
+
+type PasswordValues = z.infer<typeof passwordSchema>;
 
 export default function PatientProfilePage() {
   const { profile, user, signOut, refreshProfile, config } = useAuth();
@@ -81,8 +101,35 @@ export default function PatientProfilePage() {
     onError: (error) => toast.error('Could not save profile', error instanceof Error ? error.message : undefined),
   });
 
+  const passwordForm = useForm<PasswordValues>({
+    resolver: zodResolver(passwordSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
+  });
+
+  const passwordMutation = useMutation({
+    mutationFn: (values: PasswordValues) =>
+      api.profile.changePassword({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      }),
+    onSuccess: () => {
+      passwordForm.reset();
+      toast.success('Password updated', 'Use your new password the next time you sign in.');
+    },
+    onError: (error) => {
+      const message = error instanceof Error ? error.message : 'Your password could not be updated.';
+      if (/current password/i.test(message)) {
+        passwordForm.setError('currentPassword', { message });
+      } else {
+        toast.error('Could not change password', message);
+      }
+    },
+  });
+
   const onSubmit = form.handleSubmit((values) => mutation.mutate(values));
+  const onPasswordSubmit = passwordForm.handleSubmit((values) => passwordMutation.mutate(values));
   const hasChanges = form.formState.isDirty;
+  const passwordManaged = config?.authMode === 'supabase';
 
   return (
     <div className="space-y-5">
@@ -95,6 +142,7 @@ export default function PatientProfilePage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        <div className="space-y-5">
         <form onSubmit={onSubmit} className="surface overflow-hidden">
           <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
             <div>
@@ -169,6 +217,71 @@ export default function PatientProfilePage() {
           </div>
         </form>
 
+        <form onSubmit={onPasswordSubmit} className="surface overflow-hidden">
+          <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+                <KeyRound className="h-4 w-4 text-brand-500" /> Change password
+              </h2>
+              <p className="mt-0.5 text-[11px] text-navy-400">
+                Update the password used for email sign-in on this account.
+              </p>
+            </div>
+          </div>
+          {passwordManaged ? (
+            <>
+              <div className="space-y-4 px-5 py-5">
+                <Input
+                  label="Current password"
+                  type="password"
+                  autoComplete="current-password"
+                  {...passwordForm.register('currentPassword')}
+                  error={passwordForm.formState.errors.currentPassword?.message}
+                  placeholder="Enter your current password"
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    label="New password"
+                    type="password"
+                    autoComplete="new-password"
+                    {...passwordForm.register('newPassword')}
+                    error={passwordForm.formState.errors.newPassword?.message}
+                    placeholder="At least 8 characters"
+                  />
+                  <Input
+                    label="Confirm new password"
+                    type="password"
+                    autoComplete="new-password"
+                    {...passwordForm.register('confirmPassword')}
+                    error={passwordForm.formState.errors.confirmPassword?.message}
+                    placeholder="Repeat the new password"
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 bg-navy-50/40 px-5 py-4">
+                <p className="text-[10.5px] text-navy-400">
+                  Your current password is verified on the server before any change is applied.
+                </p>
+                <Button
+                  type="submit"
+                  size="sm"
+                  loading={passwordMutation.isPending}
+                  disabled={!passwordForm.formState.isDirty}
+                  leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                >
+                  Update password
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="px-5 py-5 text-[11.5px] leading-relaxed text-navy-500">
+              Password changes are available on SkyLab cloud accounts. This local development deployment uses temporary
+              signed sessions and does not store passwords.
+            </div>
+          )}
+        </form>
+        </div>
+
         <aside className="space-y-4">
           <div className="surface p-5">
             <div className="flex items-center gap-3">
@@ -206,7 +319,7 @@ export default function PatientProfilePage() {
             </p>
             <p className="mt-1 text-[10.5px] leading-relaxed text-navy-400">
               {config?.authMode === 'supabase'
-                ? 'Your account is protected by Google sign-in through Supabase Auth. SkyLab never stores your Google password.'
+                ? 'Your account is protected by Supabase Auth with an encrypted password. If Google sign-in is enabled, you can also use your Google account — SkyLab never sees your Google password.'
                 : 'Local development mode uses a signed session token. In production, sign-in is handled securely by Supabase Auth.'}
             </p>
             <Button

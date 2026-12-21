@@ -131,11 +131,20 @@ The generated SQL is `supabase/migrations/20260101000000_init.sql`.
 
 3. In Supabase: **Authentication -> Providers -> Google**, enable it and paste
    the Google client ID and secret.
+   For this deployment the redirect URI in Google Cloud Console is:
+
+   ```text
+   https://gfsvzhnldhfyyebfeabi.supabase.co/auth/v1/callback
+   ```
+
 4. In **Authentication -> URL Configuration**:
-   - Site URL: `http://localhost:5173` for local development
+   - Site URL: `https://skylab-lime.vercel.app`
    - Redirect URLs:
      - `http://localhost:5173/auth/callback`
-     - `https://your-production-domain/auth/callback`
+     - `https://skylab-lime.vercel.app/auth/callback`
+     - `https://client-sand-omega-13.vercel.app/auth/callback`
+
+   The login page only shows the Google button after the API reports the provider as enabled (`GET /api/config` → `authProviders.google`), so no frontend redeploy is needed after toggling the provider.
 
 The app's callback route is `/auth/callback`. When the redirect fails with
 `redirect_uri_mismatch`, the Google and Supabase URL lists do not exactly match.
