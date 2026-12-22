@@ -80,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<AuthStatus>('loading');
   const mounted = useRef(true);
+  const hadSession = useRef(false);
 
   const applySession = useCallback((nextUser: User, nextProfile: Profile) => {
     if (!mounted.current) return;
@@ -154,10 +155,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data: subscription } = client.auth.onAuthStateChange(async (_event, session) => {
         if (!mounted.current) return;
         if (!session) {
+          const wasSignedIn = hadSession.current;
+          hadSession.current = false;
           clearSession();
-          queryClient.clear();
+          // Supabase emits INITIAL_SESSION (with a null session) as soon as we
+          // subscribe. Clearing the cache then would cancel queries that just
+          // started while the app was booting, leaving first-loaded screens on
+          // their loading skeletons forever. Only drop portal data on sign-out.
+          if (wasSignedIn) {
+            queryClient.removeQueries({ predicate: (query) => !query.queryKey.includes('public') });
+          }
           return;
         }
+        hadSession.current = true;
         const ok = await loadMe();
         if (!ok) {
           // The Supabase session exists but the profile could not be loaded yet

@@ -518,6 +518,15 @@ export default function AdminPaymentDetailPage() {
           <Button
             variant={action === 'reject' ? 'danger' : action === 'refund-complete' ? 'secondary' : 'primary'}
             loading={busy}
+            loadingText={
+              action === 'verify'
+                ? 'Confirming verification…'
+                : action === 'reject'
+                  ? 'Rejecting payment…'
+                  : action === 'refund'
+                    ? 'Updating refund…'
+                    : 'Recording refund…'
+            }
             onClick={submitAction}
           >
             {action === 'verify'
