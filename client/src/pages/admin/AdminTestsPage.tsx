@@ -262,18 +262,18 @@ export default function AdminTestsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex rounded-lg border border-navy-200 bg-white p-0.5">
+        <div className="flex rounded-lg border border-navy-200 bg-surface p-0.5">
           <button
             type="button"
             onClick={() => setTab('tests')}
-            className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11.5px] font-semibold transition', tab === 'tests' ? 'bg-navy-900 text-white' : 'text-navy-500 hover:text-navy-900')}
+            className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11.5px] font-semibold transition', tab === 'tests' ? 'tab-active' : 'text-navy-500 hover:text-navy-900')}
           >
             <FlaskConical className="h-3.5 w-3.5" /> Tests <span className="opacity-60">{tests.length}</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('categories')}
-            className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11.5px] font-semibold transition', tab === 'categories' ? 'bg-navy-900 text-white' : 'text-navy-500 hover:text-navy-900')}
+            className={cn('inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[11.5px] font-semibold transition', tab === 'categories' ? 'tab-active' : 'text-navy-500 hover:text-navy-900')}
           >
             <FolderTree className="h-3.5 w-3.5" /> Categories <span className="opacity-60">{categories.length}</span>
           </button>
@@ -433,7 +433,7 @@ export default function AdminTestsPage() {
             <Input label="Price (PKR)" type="number" min={0} value={testForm.price} onChange={(event) => setTestForm({ ...testForm, price: event.target.value })} placeholder="Optional" />
             <div>
               <p className="label">Fasting</p>
-              <label className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-white px-3">
+              <label className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-surface px-3">
                 <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={testForm.fastingRequired} onChange={(event) => setTestForm({ ...testForm, fastingRequired: event.target.checked })} />
                 <Utensils className="h-3.5 w-3.5 text-amber-500" />
                 <span className="text-[12px] font-medium text-navy-700">Required</span>
@@ -444,7 +444,7 @@ export default function AdminTestsPage() {
             <Input label="Fasting duration (hours)" type="number" min={0} max={48} required value={testForm.fastingHours} onChange={(event) => setTestForm({ ...testForm, fastingHours: event.target.value })} />
           )}
           <Textarea label="Disclaimer" value={testForm.disclaimer} maxLength={2000} onChange={(event) => setTestForm({ ...testForm, disclaimer: event.target.value })} placeholder="Optional test-specific disclaimer." />
-          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-[#fbfcfe] px-3 py-2.5">
+          <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-panel px-3 py-2.5">
             <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={testForm.isActive} onChange={(event) => setTestForm({ ...testForm, isActive: event.target.checked })} />
             <span className="text-[12px] font-medium text-navy-700">Available for new bookings</span>
           </label>
@@ -478,7 +478,7 @@ export default function AdminTestsPage() {
       >
         <div className="space-y-3">
           {deleteTarget && (
-            <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3.5">
+            <div className="rounded-xl border border-navy-100 bg-panel p-3.5">
               <p className="text-[12.5px] font-semibold text-navy-900">{deleteTarget.name}</p>
               <p className="mt-0.5 font-mono text-[10px] font-semibold text-navy-400">{deleteTarget.test_code} · {deleteTarget.category_name}</p>
             </div>
@@ -517,7 +517,7 @@ export default function AdminTestsPage() {
             <Input label="Sort order" type="number" min={0} value={categoryForm.sortOrder} onChange={(event) => setCategoryForm({ ...categoryForm, sortOrder: event.target.value })} />
             <div>
               <p className="label">Visibility</p>
-              <label className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-white px-3">
+              <label className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-surface px-3">
                 <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={categoryForm.isActive} onChange={(event) => setCategoryForm({ ...categoryForm, isActive: event.target.checked })} />
                 <span className="text-[12px] font-medium text-navy-700">Visible in catalogue</span>
               </label>
@@ -601,7 +601,7 @@ function FragmentRow({
       </tr>
       {expanded && (
         <tr>
-          <td colSpan={7} className="bg-[#fbfcfe] px-5 py-4">
+          <td colSpan={7} className="bg-panel px-5 py-4">
             <div className="grid gap-4 lg:grid-cols-2">
               <div>
                 <p className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-navy-400"><BookOpen className="h-3 w-3" /> Description</p>

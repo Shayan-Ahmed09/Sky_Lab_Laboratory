@@ -229,12 +229,12 @@ export default function AdminSchedulePage() {
                     <button
                       type="button"
                       onClick={() => toggleDate.mutate({ date, enabled: !allEnabled })}
-                      className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[10.5px] font-semibold transition', allEnabled ? 'border-navy-200 bg-white text-navy-600 hover:bg-navy-50' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100')}
+                      className={cn('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[10.5px] font-semibold transition', allEnabled ? 'border-navy-200 bg-surface text-navy-600 hover:bg-navy-50' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100')}
                     >
                       {allEnabled ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                       {allEnabled ? 'Close day' : 'Open day'}
                     </button>
-                    <button type="button" onClick={() => { setAddDate(date); setNewSlot({ start: '08:00', end: '10:00', label: 'Morning collection', capacity: '6' }); }} className="inline-flex h-8 items-center gap-1 rounded-lg border border-navy-200 bg-white px-2.5 text-[10.5px] font-semibold text-navy-600 transition hover:bg-navy-50">
+                    <button type="button" onClick={() => { setAddDate(date); setNewSlot({ start: '08:00', end: '10:00', label: 'Morning collection', capacity: '6' }); }} className="inline-flex h-8 items-center gap-1 rounded-lg border border-navy-200 bg-surface px-2.5 text-[10.5px] font-semibold text-navy-600 transition hover:bg-navy-50">
                       <Plus className="h-3 w-3" /> Window
                     </button>
                   </div>
@@ -244,7 +244,7 @@ export default function AdminSchedulePage() {
                   {daySlots.map((slot) => {
                     const fill = slot.capacity > 0 ? Math.round((slot.booked / slot.capacity) * 100) : 0;
                     return (
-                      <div key={slot.id} className={cn('rounded-xl border p-3', slot.is_enabled ? 'border-navy-100 bg-[#fbfcfe]' : 'border-dashed border-navy-200 bg-navy-50/50')}>
+                      <div key={slot.id} className={cn('rounded-xl border p-3', slot.is_enabled ? 'border-navy-100 bg-panel' : 'border-dashed border-navy-200 bg-navy-50/50')}>
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="truncate text-[12px] font-semibold text-navy-900">{slot.label}</p>
@@ -302,7 +302,7 @@ export default function AdminSchedulePage() {
             <Input label="To" type="date" min={genFrom} value={genTo} onChange={(event) => setGenTo(event.target.value)} />
           </div>
           {settings && (
-            <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3.5">
+            <div className="rounded-xl border border-navy-100 bg-panel p-3.5">
               <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-navy-400">Windows that will be created</p>
               <div className="mt-2 space-y-1.5">
                 {settings.slotWindows.map((window) => (
@@ -364,7 +364,7 @@ export default function AdminSchedulePage() {
           <div className="space-y-4">
             <Input label="Label" value={edit.label} maxLength={60} onChange={(event) => setEdit({ ...edit, label: event.target.value })} />
             <Input label="Capacity" type="number" min={1} max={200} value={edit.capacity} onChange={(event) => setEdit({ ...edit, capacity: event.target.value })} hint={`${edit.slot.booked} booking(s) already in this window.`} />
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-[#fbfcfe] px-3 py-2.5">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-panel px-3 py-2.5">
               <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={edit.isEnabled} onChange={(event) => setEdit({ ...edit, isEnabled: event.target.checked })} />
               <span className="text-[12px] font-medium text-navy-700">Enabled for new bookings</span>
             </label>
@@ -377,7 +377,7 @@ export default function AdminSchedulePage() {
 
 function QuickRange({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="h-9 rounded-lg border border-navy-200 bg-white px-2.5 text-[10.5px] font-semibold text-navy-500 transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700">
+    <button type="button" onClick={onClick} className="h-9 rounded-lg border border-navy-200 bg-surface px-2.5 text-[10.5px] font-semibold text-navy-500 transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-700">
       {label}
     </button>
   );

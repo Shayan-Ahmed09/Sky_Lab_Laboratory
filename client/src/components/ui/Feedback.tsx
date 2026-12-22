@@ -17,7 +17,7 @@ export function PageLoader({ label = 'Loading…' }: { label?: string }) {
     <div className="flex min-h-[52vh] flex-col items-center justify-center gap-3">
       <div className="relative flex h-12 w-12 items-center justify-center">
         <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand-300/50" />
-        <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-navy-900 text-brand-300">
+        <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-ink-900 text-brand-300">
           <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
         </span>
       </div>

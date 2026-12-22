@@ -5,6 +5,60 @@
 @layer base {
   :root {
     color-scheme: light;
+
+    /* Adaptive navy scale (dark text on light surfaces). */
+    --navy-50: 244 247 251;
+    --navy-100: 232 238 247;
+    --navy-200: 201 214 232;
+    --navy-300: 159 180 209;
+    --navy-400: 108 137 176;
+    --navy-500: 74 107 150;
+    --navy-600: 55 84 119;
+    --navy-700: 43 66 96;
+    --navy-800: 29 48 73;
+    --navy-900: 17 33 56;
+    --navy-950: 7 20 38;
+
+    --surface: 255 255 255;
+    --canvas: 246 249 252;
+    --panel: 251 252 254;
+
+    --chart-grid: #e8eef7;
+    --chart-tick: #6c89b0;
+    --chart-tick-strong: #375477;
+    --chart-tooltip-bg: #ffffff;
+    --chart-tooltip-border: #e8eef7;
+    --chart-tooltip-text: #112138;
+    --chart-surface: #ffffff;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    /* Inverted scale: light text on deep slate surfaces. */
+    --navy-50: 17 24 35;
+    --navy-100: 22 31 44;
+    --navy-200: 34 48 68;
+    --navy-300: 59 77 102;
+    --navy-400: 116 136 163;
+    --navy-500: 147 164 187;
+    --navy-600: 173 188 207;
+    --navy-700: 198 210 225;
+    --navy-800: 219 228 239;
+    --navy-900: 238 243 249;
+    --navy-950: 248 250 252;
+
+    --surface: 15 22 34;
+    --canvas: 8 13 22;
+    --panel: 13 20 31;
+
+    --chart-grid: #223044;
+    --chart-tick: #93a4bb;
+    --chart-tick-strong: #c6d2e1;
+    --chart-tooltip-bg: #0f1622;
+    --chart-tooltip-border: #223044;
+    --chart-tooltip-text: #eef3f9;
+    --chart-surface: #0f1622;
   }
 
   html {
@@ -13,16 +67,17 @@
   }
 
   body {
-    @apply bg-[#f6f9fc] font-sans text-navy-900 antialiased;
+    @apply bg-canvas font-sans text-navy-900 antialiased;
     text-rendering: optimizeLegibility;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
   ::selection {
-    @apply bg-brand-200/70 text-navy-950;
+    @apply bg-brand-200/70 text-ink-950;
   }
 
   *:focus-visible {
-    @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-brand-500/60 ring-offset-2 ring-offset-canvas;
   }
 
   h1,
@@ -67,11 +122,11 @@
 
 @layer components {
   .surface {
-    @apply rounded-2xl border border-navy-100/90 bg-white shadow-card;
+    @apply rounded-2xl border border-navy-100/90 bg-surface shadow-card;
   }
 
   .surface-soft {
-    @apply rounded-2xl border border-white/60 bg-white/80 shadow-soft backdrop-blur;
+    @apply rounded-2xl border border-white/60 bg-surface/80 shadow-soft backdrop-blur;
   }
 
   .label {
@@ -87,11 +142,11 @@
   }
 
   .input {
-    @apply w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm text-navy-900 shadow-sm outline-none transition placeholder:text-navy-300 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-400;
+    @apply w-full rounded-xl border border-navy-200 bg-surface px-3.5 py-2.5 text-sm text-navy-900 shadow-sm outline-none transition placeholder:text-navy-300 focus:border-brand-400 focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:bg-navy-50 disabled:text-navy-400;
   }
 
   .glass-nav {
-    @apply border-b border-white/60 bg-white/80 backdrop-blur-xl;
+    @apply border-b border-white/60 bg-surface/80 backdrop-blur-xl;
   }
 
   .skeleton {
@@ -99,7 +154,7 @@
   }
   .skeleton::after {
     content: '';
-    @apply absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-white/60 to-transparent;
+    @apply absolute inset-0 -translate-x-full animate-shimmer bg-gradient-to-r from-transparent via-surface/60 to-transparent;
   }
 
   .sidebar-link {
@@ -107,6 +162,10 @@
   }
   .sidebar-link-active {
     @apply bg-brand-50 text-brand-800 shadow-[inset_0_0_0_1px_rgba(32,177,173,0.16)];
+  }
+
+  .tab-active {
+    @apply bg-ink-900 text-white shadow-sm dark:bg-white/[0.10] dark:text-white dark:ring-1 dark:ring-inset dark:ring-white/15;
   }
 
   .table-base {
@@ -151,4 +210,215 @@
   .mask-fade-b {
     mask-image: linear-gradient(to bottom, black 65%, transparent 100%);
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Dark-theme refinements for fixed brand / status colors.
+   Utilities live in the `utilities` layer, so unlayered rules here win.
+   --------------------------------------------------------------------------- */
+.dark .bg-hero-glow {
+  background-image: radial-gradient(
+    60% 60% at 70% 30%,
+    rgba(32, 177, 173, 0.18) 0%,
+    rgba(99, 102, 241, 0.14) 45%,
+    rgba(8, 13, 22, 0) 75%
+  );
+}
+
+.dark .bg-grid-faint {
+  background-image: linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
+}
+
+.dark .shadow-card,
+.dark .shadow-soft,
+.dark .shadow-lift {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 18px 44px -24px rgba(0, 0, 0, 0.7);
+}
+
+/* Brand tints used for soft callouts, active sidebar items and subtle buttons. */
+.dark .bg-brand-50 {
+  background-color: rgb(32 177 173 / 0.12);
+}
+.dark .bg-brand-50\/30 {
+  background-color: rgb(32 177 173 / 0.08);
+}
+.dark .bg-brand-50\/40,
+.dark .hover\:bg-brand-50\/40:hover,
+.dark .hover\:bg-brand-50\/30:hover {
+  background-color: rgb(32 177 173 / 0.1);
+}
+.dark .bg-brand-50\/50,
+.dark .bg-brand-50\/60,
+.dark .bg-brand-50\/70 {
+  background-color: rgb(32 177 173 / 0.12);
+}
+.dark .bg-brand-100,
+.dark .hover\:bg-brand-100:hover {
+  background-color: rgb(32 177 173 / 0.2);
+}
+.dark .hover\:bg-brand-50:hover {
+  background-color: rgb(32 177 173 / 0.1);
+}
+.dark .text-brand-600 {
+  color: #5eead4;
+}
+.dark .text-brand-700,
+.dark .text-brand-800 {
+  color: #7fe6df;
+}
+.dark .text-brand-900,
+.dark .text-brand-900\/70 {
+  color: #99f6e4;
+}
+.dark .hover\:text-brand-600:hover,
+.dark .hover\:text-brand-700:hover,
+.dark .hover\:text-brand-800:hover {
+  color: #99f6e4;
+}
+.dark .border-brand-100,
+.dark .border-brand-200 {
+  border-color: rgb(32 177 173 / 0.28);
+}
+.dark .focus\:ring-brand-100:focus {
+  --tw-ring-color: rgb(32 177 173 / 0.25);
+}
+.dark .from-brand-50 {
+  --tw-gradient-from: rgb(32 177 173 / 0.12) var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(32 177 173 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+.dark .to-indigo-50 {
+  --tw-gradient-to: rgb(99 102 241 / 0.1) var(--tw-gradient-to-position);
+}
+
+/* Status colors: soften tinted backgrounds and lift dark text shades. */
+.dark .bg-rose-50,
+.dark .hover\:bg-rose-50:hover {
+  background-color: rgb(244 63 94 / 0.12);
+}
+.dark .bg-rose-100,
+.dark .hover\:bg-rose-100:hover {
+  background-color: rgb(244 63 94 / 0.2);
+}
+.dark .bg-amber-50,
+.dark .bg-amber-50\/60,
+.dark .bg-amber-50\/70 {
+  background-color: rgb(245 158 11 / 0.12);
+}
+.dark .bg-amber-100,
+.dark .hover\:bg-amber-100:hover {
+  background-color: rgb(245 158 11 / 0.2);
+}
+.dark .bg-emerald-50,
+.dark .hover\:bg-emerald-50:hover {
+  background-color: rgb(16 185 129 / 0.12);
+}
+.dark .bg-emerald-100,
+.dark .hover\:bg-emerald-100:hover {
+  background-color: rgb(16 185 129 / 0.2);
+}
+.dark .bg-sky-50 {
+  background-color: rgb(14 165 233 / 0.12);
+}
+.dark .bg-cyan-50 {
+  background-color: rgb(6 182 212 / 0.12);
+}
+.dark .bg-indigo-50,
+.dark .bg-indigo-50\/70 {
+  background-color: rgb(99 102 241 / 0.14);
+}
+.dark .bg-violet-50 {
+  background-color: rgb(139 92 246 / 0.14);
+}
+
+.dark .border-rose-100,
+.dark .border-rose-200 {
+  border-color: rgb(244 63 94 / 0.3);
+}
+.dark .border-amber-100,
+.dark .border-amber-200 {
+  border-color: rgb(245 158 11 / 0.3);
+}
+.dark .border-emerald-100,
+.dark .border-emerald-200 {
+  border-color: rgb(16 185 129 / 0.3);
+}
+.dark .border-cyan-100 {
+  border-color: rgb(6 182 212 / 0.3);
+}
+.dark .border-indigo-100,
+.dark .border-indigo-200 {
+  border-color: rgb(99 102 241 / 0.3);
+}
+
+.dark .text-rose-600,
+.dark .hover\:text-rose-600:hover,
+.dark .text-rose-700,
+.dark .hover\:text-rose-700:hover,
+.dark .text-rose-800,
+.dark .text-rose-900 {
+  color: #fda4af;
+}
+.dark .text-amber-600,
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-amber-800\/70,
+.dark .text-amber-800\/75,
+.dark .text-amber-800\/80,
+.dark .text-amber-900,
+.dark .text-amber-900\/75,
+.dark .text-amber-900\/80 {
+  color: #fcd34d;
+}
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .hover\:text-emerald-700:hover,
+.dark .text-emerald-800,
+.dark .text-emerald-800\/80,
+.dark .text-emerald-900 {
+  color: #6ee7b7;
+}
+.dark .text-cyan-700,
+.dark .text-cyan-800 {
+  color: #67e8f9;
+}
+.dark .text-sky-600,
+.dark .text-sky-700 {
+  color: #7dd3fc;
+}
+.dark .text-indigo-600,
+.dark .text-indigo-700,
+.dark .text-indigo-800,
+.dark .text-indigo-800\/80,
+.dark .text-indigo-900 {
+  color: #a5b4fc;
+}
+.dark .text-violet-700 {
+  color: #c4b5fd;
+}
+
+.dark .ring-rose-200 {
+  --tw-ring-color: rgb(244 63 94 / 0.3);
+}
+.dark .ring-amber-200 {
+  --tw-ring-color: rgb(245 158 11 / 0.3);
+}
+.dark .ring-emerald-200 {
+  --tw-ring-color: rgb(16 185 129 / 0.3);
+}
+.dark .ring-cyan-200 {
+  --tw-ring-color: rgb(6 182 212 / 0.3);
+}
+.dark .ring-indigo-200 {
+  --tw-ring-color: rgb(99 102 241 / 0.3);
+}
+.dark .ring-sky-200 {
+  --tw-ring-color: rgb(14 165 233 / 0.3);
+}
+.dark .ring-violet-200 {
+  --tw-ring-color: rgb(139 92 246 / 0.3);
+}
+.dark .focus\:ring-rose-100:focus {
+  --tw-ring-color: rgb(244 63 94 / 0.2);
 }

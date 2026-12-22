@@ -55,18 +55,18 @@ export default function PatientNotificationsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-navy-200 bg-white p-0.5">
+          <div className="flex rounded-lg border border-navy-200 bg-surface p-0.5">
             <button
               type="button"
               onClick={() => setUnreadOnly(false)}
-              className={cn('rounded-md px-3 py-1.5 text-[11px] font-semibold transition', !unreadOnly ? 'bg-navy-900 text-white' : 'text-navy-500 hover:text-navy-900')}
+              className={cn('rounded-md px-3 py-1.5 text-[11px] font-semibold transition', !unreadOnly ? 'tab-active' : 'text-navy-500 hover:text-navy-900')}
             >
               All
             </button>
             <button
               type="button"
               onClick={() => setUnreadOnly(true)}
-              className={cn('rounded-md px-3 py-1.5 text-[11px] font-semibold transition', unreadOnly ? 'bg-navy-900 text-white' : 'text-navy-500 hover:text-navy-900')}
+              className={cn('rounded-md px-3 py-1.5 text-[11px] font-semibold transition', unreadOnly ? 'tab-active' : 'text-navy-500 hover:text-navy-900')}
             >
               Unread {unread > 0 && <span className="ml-1 rounded-full bg-brand-500 px-1.5 text-[9px] text-white">{unread}</span>}
             </button>

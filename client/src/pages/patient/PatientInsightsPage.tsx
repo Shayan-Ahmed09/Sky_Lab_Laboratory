@@ -115,7 +115,7 @@ export default function PatientInsightsPage() {
                     onClick={() => setSelectedKey(item.key)}
                     className={cn(
                       'rounded-lg px-2.5 py-1.5 text-[10.5px] font-semibold transition',
-                      active?.key === item.key ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-500 hover:bg-navy-100 hover:text-navy-900',
+                      active?.key === item.key ? 'tab-active' : 'bg-navy-50 text-navy-500 hover:bg-navy-100 hover:text-navy-900',
                     )}
                   >
                     {item.parameter}
@@ -128,9 +128,9 @@ export default function PatientInsightsPage() {
               <div className="h-[300px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chart.data} margin={{ top: 10, right: 12, bottom: 0, left: -12 }}>
-                    <CartesianGrid stroke="#e8eef7" strokeDasharray="3 5" vertical={false} />
-                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={{ stroke: '#e8eef7' }} />
-                    <YAxis domain={chart.domain} tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={false} width={46} />
+                    <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 5" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={{ stroke: 'var(--chart-grid)' }} />
+                    <YAxis domain={chart.domain} tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={false} width={46} />
                     <Tooltip content={<ResultTooltip unit={active?.unit ?? null} />} />
                     {active?.referenceMin !== null && active?.referenceMin !== undefined && active?.referenceMax !== null && active?.referenceMax !== undefined && (
                       <ReferenceArea
@@ -147,14 +147,14 @@ export default function PatientInsightsPage() {
                       dataKey="value"
                       stroke="#0f766e"
                       strokeWidth={2.4}
-                      dot={{ r: 3.2, strokeWidth: 2, fill: '#fff', stroke: '#0f766e' }}
-                      activeDot={{ r: 5, strokeWidth: 2, fill: '#20b1ad', stroke: '#fff' }}
+                      dot={{ r: 3.2, strokeWidth: 2, fill: 'var(--chart-surface)', stroke: '#0f766e' }}
+                      activeDot={{ r: 5, strokeWidth: 2, fill: '#20b1ad', stroke: 'var(--chart-surface)' }}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="flex flex-col justify-center gap-3 rounded-xl border border-navy-100 bg-[#fbfcfe] p-4">
+              <div className="flex flex-col justify-center gap-3 rounded-xl border border-navy-100 bg-panel p-4">
                 <div>
                   <p className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-navy-400">Latest value</p>
                   <p className="mt-1 font-display text-[26px] font-extrabold leading-none text-navy-950">
@@ -200,7 +200,7 @@ export default function PatientInsightsPage() {
                 transition={{ duration: 0.3 }}
                 onClick={() => setSelectedKey(item.key)}
                 className={cn(
-                  'rounded-xl border bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-soft',
+                  'rounded-xl border bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:shadow-soft',
                   active?.key === item.key ? 'border-brand-300 shadow-soft' : 'border-navy-100',
                 )}
               >
@@ -237,7 +237,7 @@ export default function PatientInsightsPage() {
             ))}
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-300" />
             {analyticsQuery.data?.disclaimer}
           </div>
@@ -272,7 +272,7 @@ function ResultTooltip({
   if (!active || !payload?.length) return null;
   const point = payload[0]!.payload;
   return (
-    <div className="rounded-lg border border-navy-100 bg-white px-3 py-2 shadow-lift">
+    <div className="rounded-lg border border-navy-100 bg-surface px-3 py-2 shadow-lift">
       <p className="text-[10px] font-semibold text-navy-400">{point.label}</p>
       <p className="mt-0.5 text-[13px] font-bold text-navy-900">
         {point.value} <span className="text-[10px] font-medium text-navy-400">{unit}</span>

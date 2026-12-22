@@ -34,6 +34,27 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 const TOKEN_KEY = 'skylab.token';
 const NEXT_KEY = 'skylab.next';
+const CONFIG_KEY = 'skylab.config';
+
+function readCachedConfig(): AppConfig | null {
+  try {
+    const raw = sessionStorage.getItem(CONFIG_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; config?: AppConfig };
+    if (!parsed?.config || !parsed.at || Date.now() - parsed.at > 10 * 60_000) return null;
+    return parsed.config;
+  } catch {
+    return null;
+  }
+}
+
+function cacheConfig(config: AppConfig): void {
+  try {
+    sessionStorage.setItem(CONFIG_KEY, JSON.stringify({ at: Date.now(), config }));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 function readToken(): string | null {
   try {
@@ -88,20 +109,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('loading');
     setConfigError(null);
 
+    const cached = readCachedConfig();
+    if (cached) setConfig(cached);
+
     let loaded: AppConfig;
     try {
       loaded = await api.config();
+      cacheConfig(loaded);
       if (!mounted.current) return;
       setConfig(loaded);
     } catch (error) {
       if (!mounted.current) return;
-      setConfigError(
-        error instanceof Error
-          ? error.message
-          : 'The SkyLab server is not reachable. Start the API and refresh.',
-      );
-      setStatus('error');
-      return;
+      if (cached) {
+        loaded = cached;
+      } else {
+        setConfigError(
+          error instanceof Error
+            ? error.message
+            : 'The SkyLab server is not reachable. Start the API and refresh.',
+        );
+        setStatus('error');
+        return;
+      }
     }
 
     if (loaded.authMode === 'supabase' && loaded.supabaseUrl && loaded.supabaseAnonKey) {

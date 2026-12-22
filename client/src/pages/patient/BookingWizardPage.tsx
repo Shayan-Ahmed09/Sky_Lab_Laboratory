@@ -230,8 +230,8 @@ export default function BookingWizardPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f6f9fc]">
-      <header className="sticky top-0 z-30 border-b border-navy-100 bg-white/85 backdrop-blur-xl">
+    <div className="min-h-screen bg-canvas">
+      <header className="sticky top-0 z-30 border-b border-navy-100 bg-surface/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/dashboard" aria-label="SkyLab"><Logo /></Link>
           <div className="hidden items-center gap-1 text-[11px] font-medium text-navy-400 sm:flex">
@@ -271,8 +271,8 @@ export default function BookingWizardPage() {
                 className={cn(
                   'group flex items-center gap-2 rounded-xl border px-2.5 py-2.5 text-left transition sm:px-3.5',
                   state === 'current' && 'border-brand-300 bg-brand-50/70 shadow-[0_0_0_3px_rgba(32,177,173,0.08)]',
-                  state === 'done' && 'border-navy-200 bg-white hover:border-brand-200',
-                  state === 'todo' && 'border-navy-100 bg-white/60',
+                  state === 'done' && 'border-navy-200 bg-surface hover:border-brand-200',
+                  state === 'todo' && 'border-navy-100 bg-surface/60',
                 )}
               >
                 <span
@@ -365,7 +365,7 @@ export default function BookingWizardPage() {
                                 <span
                                   className={cn(
                                     'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition',
-                                    selected ? 'border-brand-500 bg-brand-500 text-white' : 'border-navy-300 bg-white text-transparent',
+                                    selected ? 'border-brand-500 bg-brand-500 text-white' : 'border-navy-300 bg-surface text-transparent',
                                   )}
                                 >
                                   <Check className="h-3 w-3" />
@@ -453,13 +453,13 @@ export default function BookingWizardPage() {
                                 'rounded-xl border p-3.5 text-left transition',
                                 slotId === slot.id
                                   ? 'border-brand-400 bg-brand-50/70 shadow-[0_0_0_3px_rgba(32,177,173,0.1)]'
-                                  : 'border-navy-200 bg-white hover:border-brand-200 hover:bg-brand-50/30',
+                                  : 'border-navy-200 bg-surface hover:border-brand-200 hover:bg-brand-50/30',
                                 slot.available <= 0 && 'cursor-not-allowed opacity-50',
                               )}
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <p className="text-[12.5px] font-semibold text-navy-900">{slot.label}</p>
-                                <span className={cn('h-4 w-4 rounded-full border-2', slotId === slot.id ? 'border-brand-500 bg-brand-500 ring-2 ring-white' : 'border-navy-300')} />
+                                <span className={cn('h-4 w-4 rounded-full border-2', slotId === slot.id ? 'border-brand-500 bg-brand-500 ring-2 ring-surface' : 'border-navy-300')} />
                               </div>
                               <p className="mt-0.5 text-[11px] text-navy-500">{formatWindow(slot.start_time, slot.end_time)}</p>
                               <p className={cn('mt-2 text-[10px] font-semibold', slot.available <= 3 ? 'text-amber-600' : 'text-emerald-600')}>
@@ -567,7 +567,7 @@ export default function BookingWizardPage() {
                       <label
                         className={cn(
                           'flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition',
-                          acknowledged ? 'border-brand-300 bg-brand-50/60' : 'border-navy-200 bg-[#fbfcfe]',
+                          acknowledged ? 'border-brand-300 bg-brand-50/60' : 'border-navy-200 bg-panel',
                         )}
                       >
                         <input
@@ -687,7 +687,7 @@ export default function BookingWizardPage() {
           {/* Summary */}
           <aside className="lg:sticky lg:top-[88px] lg:self-start">
             <div className="surface overflow-hidden">
-              <div className="border-b border-navy-100 bg-gradient-to-br from-navy-950 to-navy-800 px-5 py-4">
+              <div className="border-b border-navy-100 bg-gradient-to-br from-ink-950 to-ink-800 px-5 py-4">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Your booking</p>
                 <div className="mt-1 flex items-end justify-between">
                   <p className="text-[13px] font-semibold text-white">{selectedIds.length} test{selectedIds.length === 1 ? '' : 's'} selected</p>
@@ -703,7 +703,7 @@ export default function BookingWizardPage() {
                 ) : (
                   <div className="space-y-2">
                     {selectedTests.map((test) => (
-                      <div key={test.id} className="flex items-start gap-2 rounded-lg border border-navy-100 bg-[#fbfcfe] p-2.5">
+                      <div key={test.id} className="flex items-start gap-2 rounded-lg border border-navy-100 bg-panel p-2.5">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-[11.5px] font-semibold text-navy-900">{test.name}</p>
                           <p className="text-[10px] text-navy-400">{test.category_name} · {test.sample_type}</p>
@@ -753,7 +753,7 @@ export default function BookingWizardPage() {
               </div>
             </div>
 
-            <div className="mt-3 rounded-xl border border-navy-100 bg-white/70 p-3.5">
+            <div className="mt-3 rounded-xl border border-navy-100 bg-surface/70 p-3.5">
               <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-navy-700">
                 <ShieldCheck className="h-3.5 w-3.5 text-brand-500" /> Privacy notice
               </p>
@@ -789,7 +789,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       onClick={onClick}
       className={cn(
         'shrink-0 rounded-full border px-3 py-1 text-[11px] font-semibold transition',
-        active ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-navy-200 bg-white text-navy-500 hover:border-navy-300',
+        active ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-navy-200 bg-surface text-navy-500 hover:border-navy-300',
       )}
     >
       {children}
@@ -808,7 +808,7 @@ function DateChip({ day, active, onClick }: { day: AvailabilityDay; active: bool
       onClick={onClick}
       className={cn(
         'flex w-[72px] shrink-0 flex-col items-center rounded-xl border py-2 transition',
-        active ? 'border-brand-400 bg-brand-50 shadow-[0_0_0_3px_rgba(32,177,173,0.1)]' : 'border-navy-200 bg-white hover:border-brand-200',
+        active ? 'border-brand-400 bg-brand-50 shadow-[0_0_0_3px_rgba(32,177,173,0.1)]' : 'border-navy-200 bg-surface hover:border-brand-200',
       )}
     >
       <span className={cn('text-[9.5px] font-bold uppercase tracking-wider', active ? 'text-brand-700' : 'text-navy-400')}>{weekday}</span>
@@ -831,7 +831,7 @@ function ReviewBlock({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-4">
+    <div className="rounded-xl border border-navy-100 bg-panel p-4">
       <div className="mb-2.5 flex items-center justify-between">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-navy-500">
           {icon} {title}

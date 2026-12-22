@@ -377,7 +377,7 @@ export default function AdminBookingDetailPage() {
                 (booking.history ?? []).map((entry, index, all) => (
                   <div key={entry.id} className="relative flex gap-3 pb-4 last:pb-0">
                     {index < all.length - 1 && <span className="absolute left-[7px] top-4 h-full w-px bg-navy-100" />}
-                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-white" />
+                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-surface" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2">
                         <p className="text-[12px] font-semibold text-navy-900">{titleCase(entry.to_status)}</p>
@@ -408,7 +408,7 @@ export default function AdminBookingDetailPage() {
               <Info label="Collector" value={booking.assigned_collector ?? 'Not assigned'} icon={Truck} />
             </div>
             {booking.notes && (
-              <div className="mt-4 rounded-lg border border-navy-100 bg-[#fbfcfe] p-3">
+              <div className="mt-4 rounded-lg border border-navy-100 bg-panel p-3">
                 <p className="flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider text-navy-400">
                   <MessageSquare className="h-3 w-3" /> Patient notes
                 </p>
@@ -439,7 +439,7 @@ export default function AdminBookingDetailPage() {
                         actionMutation.mutate(status);
                       }
                     }}
-                    className="flex w-full items-center justify-between rounded-lg border border-navy-200 bg-white px-3 py-2 text-[11.5px] font-semibold text-navy-700 transition hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
+                    className="flex w-full items-center justify-between rounded-lg border border-navy-200 bg-surface px-3 py-2 text-[11.5px] font-semibold text-navy-700 transition hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
                   >
                     Mark {titleCase(status)}
                     <ArrowRight className="h-3.5 w-3.5 text-navy-300" />
@@ -485,7 +485,7 @@ export default function AdminBookingDetailPage() {
             </Button>
           </div>
 
-          <div className="rounded-xl border border-navy-100 bg-white p-4 text-[10.5px] leading-relaxed text-navy-400">
+          <div className="rounded-xl border border-navy-100 bg-surface p-4 text-[10.5px] leading-relaxed text-navy-400">
             Submitted {formatDateTime(booking.created_at)}
             {booking.approved_at ? ` · Approved ${formatDateTime(booking.approved_at)}` : ''}
             {booking.completed_at ? ` · Completed ${formatDateTime(booking.completed_at)}` : ''}
@@ -563,7 +563,7 @@ export default function AdminBookingDetailPage() {
                 onClick={() => { setSlotDate(day.date); setSlotId(''); }}
                 className={cn(
                   'flex w-[70px] shrink-0 flex-col items-center rounded-xl border py-2 transition',
-                  activeDay?.date === day.date ? 'border-brand-400 bg-brand-50' : 'border-navy-200 bg-white hover:border-brand-200',
+                  activeDay?.date === day.date ? 'border-brand-400 bg-brand-50' : 'border-navy-200 bg-surface hover:border-brand-200',
                 )}
               >
                 <span className="text-[9px] font-bold uppercase text-navy-400">{new Date(`${day.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short' })}</span>
@@ -585,7 +585,7 @@ export default function AdminBookingDetailPage() {
                   onClick={() => setSlotId(slot.id)}
                   className={cn(
                     'rounded-xl border p-3 text-left transition',
-                    slotId === slot.id ? 'border-brand-400 bg-brand-50' : 'border-navy-200 bg-white hover:border-brand-200',
+                    slotId === slot.id ? 'border-brand-400 bg-brand-50' : 'border-navy-200 bg-surface hover:border-brand-200',
                   )}
                 >
                   <p className="text-[12px] font-semibold text-navy-900">{slot.label}</p>
@@ -688,7 +688,7 @@ export default function AdminBookingDetailPage() {
           <label
             className={cn(
               'flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 py-8 text-center transition',
-              file ? 'border-brand-300 bg-brand-50/50' : 'border-navy-200 bg-[#fbfcfe] hover:border-brand-300 hover:bg-brand-50/30',
+              file ? 'border-brand-300 bg-brand-50/50' : 'border-navy-200 bg-panel hover:border-brand-300 hover:bg-brand-50/30',
             )}
           >
             <input

@@ -5,14 +5,14 @@ import { navButtonClass } from '@/components/ui/button-styles';
 
 export default function NotFoundPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#f6f9fc]">
+    <div className="flex min-h-screen flex-col bg-canvas">
       <div className="container flex h-[68px] items-center justify-between">
         <Link to="/"><Logo /></Link>
         <Link to="/" className="text-[12px] font-semibold text-navy-500 hover:text-navy-900">Back to home</Link>
       </div>
       <div className="flex flex-1 items-center justify-center px-4 pb-16">
         <div className="max-w-md text-center">
-          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-brand-600 shadow-card ring-1 ring-navy-100">
+          <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-3xl bg-surface text-brand-600 shadow-card ring-1 ring-navy-100">
             <Compass className="h-8 w-8" />
           </div>
           <p className="font-display text-6xl font-extrabold tracking-tight text-navy-200">404</p>

@@ -60,7 +60,7 @@ export default function PatientPaymentsPage() {
             Track transfer verification, receipts and refunds. Amounts are calculated on the server.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
           <LockKeyhole className="h-3 w-3 text-brand-500" /> Private records
         </span>
       </div>
@@ -110,7 +110,7 @@ export default function PatientPaymentsPage() {
                 }}
                 className={cn(
                   'shrink-0 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition',
-                  status === tab.key ? 'bg-navy-900 text-white' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
+                  status === tab.key ? 'tab-active' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
                 )}
               >
                 {tab.label}

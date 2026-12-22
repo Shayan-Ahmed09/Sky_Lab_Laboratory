@@ -77,6 +77,7 @@ app.get('/api/health', async (_req, res) => {
 });
 
 app.get('/api/config', async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
   ok(res, {
     ...publicConfig(),
     authProviders: await enabledAuthProviders(),

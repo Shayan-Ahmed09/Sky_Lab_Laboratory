@@ -313,7 +313,7 @@ export default function PatientProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-navy-100 bg-white p-4">
+          <div className="rounded-2xl border border-navy-100 bg-surface p-4">
             <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-navy-900">
               <ShieldCheck className="h-3.5 w-3.5 text-brand-500" /> Security
             </p>

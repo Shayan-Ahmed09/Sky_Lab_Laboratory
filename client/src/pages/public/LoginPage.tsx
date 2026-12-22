@@ -17,12 +17,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Logo, LogoMark } from '@/components/brand/Logo';
 import { Input } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { safeNextPath } from '@/lib/utils';
 
 const demoAccounts = [
-  { email: 'shayan@example.com', name: 'Shayan Khan', role: 'Patient · active booking' },
-  { email: 'ahmed@example.com', name: 'Ahmed Raza', role: 'Patient · published reports' },
-  { email: 'ayesha@example.com', name: 'Ayesha Siddiqui', role: 'Patient · new user' },
+  { email: 'shayan@example.com', name: 'Shayan Khan', role: 'Patient Â· active booking' },
+  { email: 'ahmed@example.com', name: 'Ahmed Raza', role: 'Patient Â· published reports' },
+  { email: 'ayesha@example.com', name: 'Ayesha Siddiqui', role: 'Patient Â· new user' },
   { email: 'admin@skylab.local', name: 'Dr. Hamza Malik', role: 'Laboratory administrator' },
 ];
 
@@ -74,6 +75,10 @@ export default function LoginPage() {
     }
     if (!password) {
       setError('Enter your password to continue.');
+      return;
+    }
+    if (!config) {
+      setError('SkyLab is still connecting. Please try again in a moment.');
       return;
     }
     setError(null);
@@ -129,8 +134,8 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#f6f9fc]">
-      <aside className="relative hidden w-[46%] overflow-hidden bg-navy-950 lg:flex lg:flex-col lg:justify-between">
+    <div className="flex min-h-screen bg-canvas">
+      <aside className="relative hidden w-[46%] overflow-hidden bg-ink-950 lg:flex lg:flex-col lg:justify-between">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_15%_10%,rgba(32,177,173,0.3),transparent_60%),radial-gradient(50%_70%_at_90%_90%,rgba(99,102,241,0.28),transparent_60%)]" />
         <div className="pointer-events-none absolute inset-0 bg-dots opacity-[0.08]" />
         <div className="relative flex flex-1 flex-col justify-center px-12 py-14 xl:px-16">
@@ -174,9 +179,12 @@ export default function LoginPage() {
       <main className="flex flex-1 flex-col">
         <div className="flex items-center justify-between px-5 py-5 sm:px-8 lg:justify-end">
           <Link to="/" className="lg:hidden"><Logo /></Link>
-          <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy-400 transition hover:text-navy-700">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to home
-          </Link>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <Link to="/" className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-navy-400 transition hover:text-navy-700">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to home
+            </Link>
+          </div>
         </div>
 
         <div className="flex flex-1 items-center justify-center px-5 pb-12 sm:px-8">
@@ -193,7 +201,7 @@ export default function LoginPage() {
             <h2 className="text-[1.7rem] font-extrabold tracking-[-0.03em] text-navy-950">Welcome to SkyLab</h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-navy-500">
               {status === 'loading'
-                ? 'Preparing secure sign-in…'
+                ? 'Preparing secure sign-inâ€¦'
                 : config?.authMode === 'supabase'
                   ? config.authProviders?.google
                     ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
@@ -207,12 +215,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {status === 'loading' ? (
-              <div className="mt-8 flex items-center gap-3 rounded-xl border border-navy-100 bg-white px-4 py-4 text-[13px] font-medium text-navy-500" role="status">
-                <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-r-transparent" />
-                Checking how this deployment authenticates…
-              </div>
-            ) : config?.authMode === 'supabase' ? (
+            {(status === 'loading' && !config) || config?.authMode === 'supabase' ? (
               <div className="mt-7">
                 {mode === 'signup' && (
                   <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-brand-800">
@@ -258,6 +261,7 @@ export default function LoginPage() {
                     size="lg"
                     className="w-full"
                     loading={loading}
+                    disabled={!config}
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
                     {mode === 'signup' ? 'Create account' : 'Sign in'}
@@ -278,7 +282,7 @@ export default function LoginPage() {
                   </button>
                 </p>
 
-                {config.authProviders?.google && (
+                {config?.authProviders?.google && (
                   <>
                     <div className="my-5 flex items-center gap-3">
                       <span className="h-px flex-1 bg-navy-100" />
@@ -290,14 +294,14 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => void google()}
                       disabled={loading}
-                      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-200 bg-white text-[14px] font-semibold text-navy-800 shadow-sm transition hover:border-navy-300 hover:bg-navy-50 disabled:opacity-60"
+                      className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-200 bg-surface text-[14px] font-semibold text-navy-800 shadow-sm transition hover:border-navy-300 hover:bg-navy-50 disabled:opacity-60"
                     >
                       <GoogleIcon />
                       {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
                     </button>
                     {mode === 'signup' && (
                       <p className="mt-2 text-center text-[10.5px] leading-relaxed text-navy-400">
-                        Your Google name and email create a patient account instantly — no password to remember.
+                        Your Google name and email create a patient account instantly â€” no password to remember.
                       </p>
                     )}
                   </>
@@ -335,7 +339,7 @@ export default function LoginPage() {
                 <Button type="submit" size="lg" className="w-full" loading={loading} rightIcon={<ArrowRight className="h-4 w-4" />}>
                   Continue securely
                 </Button>
-                <p className="flex items-start gap-2 rounded-xl border border-navy-100 bg-white px-3.5 py-2.5 text-[11px] leading-relaxed text-navy-400">
+                <p className="flex items-start gap-2 rounded-xl border border-navy-100 bg-surface px-3.5 py-2.5 text-[11px] leading-relaxed text-navy-400">
                   <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500" />
                   Local development mode: no password is required. This sign-in is always disabled in production. In
                   production, accounts authenticate with email & password or Google through Supabase.
@@ -343,7 +347,7 @@ export default function LoginPage() {
               </form>
             ) : (
               <div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-[12.5px] leading-relaxed text-amber-800" role="alert">
-                SkyLab could not load its sign-in configuration. The API may still be deploying — refresh this page in
+                SkyLab could not load its sign-in configuration. The API may still be deploying â€” refresh this page in
                 a moment.
               </div>
             )}
@@ -366,7 +370,7 @@ export default function LoginPage() {
                         setFullName(account.name);
                         void submitDev({ email: account.email, name: account.name });
                       }}
-                      className="group flex items-center gap-3 rounded-xl border border-navy-100 bg-white px-3.5 py-2.5 text-left transition hover:border-brand-200 hover:bg-brand-50/40 disabled:opacity-60"
+                      className="group flex items-center gap-3 rounded-xl border border-navy-100 bg-surface px-3.5 py-2.5 text-left transition hover:border-brand-200 hover:bg-brand-50/40 disabled:opacity-60"
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-400 transition group-hover:bg-brand-100 group-hover:text-brand-700">
                         {account.role.includes('administrator') ? <ShieldCheck className="h-4 w-4" /> : <UserRound className="h-4 w-4" />}

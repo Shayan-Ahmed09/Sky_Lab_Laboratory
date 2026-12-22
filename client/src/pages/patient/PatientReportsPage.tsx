@@ -50,7 +50,7 @@ export default function PatientReportsPage() {
             Only reports published by the laboratory appear here. Older versions are retained privately for audit.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
           <LockKeyhole className="h-3 w-3 text-brand-500" /> Private · signed access
         </span>
       </div>
@@ -66,7 +66,7 @@ export default function PatientReportsPage() {
               }}
               className={cn(
                 'shrink-0 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition',
-                !category ? 'bg-navy-900 text-white' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
+                !category ? 'tab-active' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
               )}
             >
               All reports
@@ -81,7 +81,7 @@ export default function PatientReportsPage() {
                 }}
                 className={cn(
                   'shrink-0 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition',
-                  category === item.id ? 'bg-navy-900 text-white' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
+                  category === item.id ? 'tab-active' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
                 )}
               >
                 {item.name}
@@ -127,7 +127,7 @@ export default function PatientReportsPage() {
                 : 'Your reports will appear here after the laboratory reviews the results and publishes the report.'
             }
             action={
-              <Link to="/dashboard/bookings" className="inline-flex items-center gap-1.5 rounded-xl border border-navy-200 bg-white px-4 py-2 text-sm font-semibold text-navy-800 shadow-sm transition hover:bg-navy-50">
+              <Link to="/dashboard/bookings" className="inline-flex items-center gap-1.5 rounded-xl border border-navy-200 bg-surface px-4 py-2 text-sm font-semibold text-navy-800 shadow-sm transition hover:bg-navy-50">
                 <FlaskConical className="h-4 w-4" /> View my bookings
               </Link>
             }
@@ -143,10 +143,10 @@ export default function PatientReportsPage() {
               >
                 <Link
                   to={`/dashboard/reports/${report.id}`}
-                  className="group flex h-full flex-col rounded-xl border border-navy-100 bg-[#fbfcfe] p-4 transition hover:border-brand-200 hover:bg-white hover:shadow-card"
+                  className="group flex h-full flex-col rounded-xl border border-navy-100 bg-panel p-4 transition hover:border-brand-200 hover:bg-surface hover:shadow-card"
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand-600 ring-1 ring-navy-100">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-surface text-brand-600 ring-1 ring-navy-100">
                       <FileText className="h-5 w-5" />
                     </span>
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
@@ -191,7 +191,7 @@ export default function PatientReportsPage() {
         )}
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+      <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
         <SlidersHorizontal className="mt-0.5 h-3 w-3 shrink-0 text-navy-300" />
         <span>
           Only <strong className="font-semibold text-navy-600">published</strong> report versions are shown. If a report is

@@ -123,3 +123,13 @@ npm run db:seed -w server -- --demo             # demo auth accounts + bookings,
 | CORS errors | `CLIENT_ORIGIN` must match the deployed origin exactly. |
 | Sign-in fails with invalid credentials | Confirm the user exists in Supabase Auth and `ADMIN_EMAILS` matches the profile email. |
 | Google button errors | Enable the Google provider in Supabase Auth and add `<origin>/auth/callback` to the redirect allow-list. |
+## Performance notes
+
+- Supabase access tokens are verified locally in the API against the project's cached JWKS (${SUPABASE_URL}/auth/v1/.well-known/jwks.json), so authenticated requests avoid an Auth round-trip. Legacy tokens still fall back to Supabase Auth \getUser\.
+- The admin dashboard analytics bundle is fetched in a single SQL statement. Use the transaction pooler (port 6543) with \PG_POOL_MAX=2\ on serverless.
+- \GET /api/config\ is cached briefly in the browser and served with \Cache-Control: public, max-age=30, stale-while-revalidate=300\; the login form renders before configuration finishes loading.
+- The marketing page's 3D hero is a separate lazy-loaded chunk, keeping the initial landing page bundle small.
+
+## Theme switching
+
+Every page supports a black (dark) and white (light) theme. The toggle is in the public header, the login page, and the patient and administrator top bars. The preference is stored in \localStorage\ under \skylab.theme\; when no preference is saved the operating system color scheme is followed. An inline script in \client/index.html\ applies the theme before React renders to prevent a flash of the wrong theme.

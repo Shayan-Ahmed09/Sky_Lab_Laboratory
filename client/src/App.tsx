@@ -43,7 +43,7 @@ export default function App() {
   return (
     <>
       <ScrollToTop />
-      <Suspense fallback={<div className="min-h-screen bg-[#f6f9fc]"><PageLoader /></div>}>
+      <Suspense fallback={<div className="min-h-screen bg-canvas"><PageLoader /></div>}>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<LandingPage />} />

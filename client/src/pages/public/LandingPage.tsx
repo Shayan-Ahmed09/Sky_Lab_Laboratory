@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
@@ -22,7 +22,7 @@ import {
   Truck,
   UserCheck,
 } from 'lucide-react';
-import { HeroScene } from '@/components/three/HeroScene';
+const HeroScene = lazy(() => import('@/components/three/HeroScene').then((module) => ({ default: module.HeroScene })));
 import { api } from '@/services/api';
 import { formatCurrency, cn } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/Feedback';
@@ -147,7 +147,7 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 rounded-full border border-brand-200/70 bg-white/70 py-1 pl-1 pr-3 text-[11px] font-semibold text-brand-800 shadow-sm backdrop-blur"
+              className="inline-flex items-center gap-2 rounded-full border border-brand-200/70 bg-surface/70 py-1 pl-1 pr-3 text-[11px] font-semibold text-brand-800 shadow-sm backdrop-blur"
             >
               <span className="flex h-5 items-center gap-1 rounded-full bg-brand-500 px-2 text-[9px] font-bold uppercase tracking-wider text-white">
                 <SparklesIcon className="h-2.5 w-2.5" /> Reports
@@ -203,13 +203,15 @@ export default function LandingPage() {
           <div className="relative mx-auto w-full max-w-[560px]">
             <div className="relative aspect-[5/4.5] w-full">
               <div className="absolute inset-[4%] rounded-[3rem] bg-gradient-to-br from-brand-200/40 via-transparent to-indigo-200/40 blur-2xl" />
-              <HeroScene />
+              <Suspense fallback={<div className="absolute inset-0 rounded-[2.5rem] bg-gradient-to-br from-brand-200/30 via-transparent to-indigo-200/30" aria-hidden />}>
+                <HeroScene />
+              </Suspense>
 
               <motion.div
                 initial={{ opacity: 0, x: 18, y: 10 }}
                 animate={{ opacity: 1, x: 0, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.7 }}
-                className="absolute right-0 top-[12%] w-[190px] rounded-2xl border border-white/70 bg-white/85 p-3.5 shadow-lift backdrop-blur-md sm:w-[210px]"
+                className="absolute right-0 top-[12%] w-[190px] rounded-2xl border border-surface/70 bg-surface/85 p-3.5 shadow-lift backdrop-blur-md sm:w-[210px]"
               >
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
@@ -231,7 +233,7 @@ export default function LandingPage() {
                 initial={{ opacity: 0, x: -18, y: 10 }}
                 animate={{ opacity: 1, x: 0, y: 0 }}
                 transition={{ delay: 0.68, duration: 0.7 }}
-                className="absolute bottom-[12%] left-0 w-[196px] rounded-2xl border border-white/70 bg-white/85 p-3.5 shadow-lift backdrop-blur-md sm:w-[214px]"
+                className="absolute bottom-[12%] left-0 w-[196px] rounded-2xl border border-surface/70 bg-surface/85 p-3.5 shadow-lift backdrop-blur-md sm:w-[214px]"
               >
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
@@ -255,7 +257,7 @@ export default function LandingPage() {
 
         {/* Capability strip */}
         <div className="container relative pb-14">
-          <motion.div {...fadeUp} className="grid divide-y divide-navy-100 overflow-hidden rounded-2xl border border-navy-100 bg-white/80 shadow-card backdrop-blur sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+          <motion.div {...fadeUp} className="grid divide-y divide-navy-100 overflow-hidden rounded-2xl border border-navy-100 bg-surface/80 shadow-card backdrop-blur sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
             {[
               { icon: Home, title: 'Home collection', text: 'Windows across seven days' },
               { icon: Microscope, title: 'Laboratory workflow', text: 'Configurable test catalogue' },
@@ -277,7 +279,7 @@ export default function LandingPage() {
       </section>
 
       {/* How it works */}
-      <section id="how-it-works" className="scroll-mt-24 border-y border-navy-100 bg-white py-20">
+      <section id="how-it-works" className="scroll-mt-24 border-y border-navy-100 bg-surface py-20">
         <div className="container">
           <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-600">How it works</p>
@@ -295,12 +297,12 @@ export default function LandingPage() {
                 key={step.title}
                 {...fadeUp}
                 transition={{ ...fadeUp.transition, delay: index * 0.06 }}
-                className="group relative rounded-2xl border border-navy-100 bg-[#f9fbfd] p-6 transition hover:border-brand-200 hover:bg-white hover:shadow-card"
+                className="group relative rounded-2xl border border-navy-100 bg-canvas p-6 transition hover:border-brand-200 hover:bg-surface hover:shadow-card"
               >
                 <span className="absolute right-5 top-5 font-display text-4xl font-extrabold text-navy-100 transition group-hover:text-brand-100">
                   0{index + 1}
                 </span>
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-brand-300">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ink-900 text-brand-300">
                   <step.icon className="h-5 w-5" />
                 </span>
                 <h3 className="mt-5 text-[15px] font-bold text-navy-900">{step.title}</h3>
@@ -312,7 +314,7 @@ export default function LandingPage() {
       </section>
 
       {/* Why SkyLab */}
-      <section id="why-skylab" className="scroll-mt-24 bg-[#f6f9fc] py-20">
+      <section id="why-skylab" className="scroll-mt-24 bg-canvas py-20">
         <div className="container">
           <div className="grid gap-10 lg:grid-cols-[0.86fr_1.14fr] lg:items-center">
             <motion.div {...fadeUp}>
@@ -356,7 +358,7 @@ export default function LandingPage() {
                   {...fadeUp}
                   transition={{ ...fadeUp.transition, delay: index * 0.05 }}
                   className={cn(
-                    'rounded-2xl border border-navy-100 bg-white p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card',
+                    'rounded-2xl border border-navy-100 bg-surface p-5 shadow-soft transition hover:-translate-y-0.5 hover:shadow-card',
                     feature.className,
                   )}
                 >
@@ -373,7 +375,7 @@ export default function LandingPage() {
       </section>
 
       {/* Catalogue preview */}
-      <section className="border-y border-navy-100 bg-white py-20">
+      <section className="border-y border-navy-100 bg-surface py-20">
         <div className="container">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <motion.div {...fadeUp} className="max-w-xl">
@@ -394,7 +396,7 @@ export default function LandingPage() {
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {isLoading
               ? Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="rounded-2xl border border-navy-100 bg-white p-5">
+                  <div key={index} className="rounded-2xl border border-navy-100 bg-surface p-5">
                     <Skeleton className="h-9 w-9 rounded-xl" />
                     <Skeleton className="mt-4 h-4 w-3/4" />
                     <Skeleton className="mt-2 h-3 w-full" />
@@ -410,10 +412,10 @@ export default function LandingPage() {
                   >
                     <Link
                       to={`/tests/${test.id}`}
-                      className="group flex h-full flex-col rounded-2xl border border-navy-100 bg-[#fbfcfe] p-5 transition hover:border-brand-200 hover:bg-white hover:shadow-card"
+                      className="group flex h-full flex-col rounded-2xl border border-navy-100 bg-panel p-5 transition hover:border-brand-200 hover:bg-surface hover:shadow-card"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-brand-600 ring-1 ring-navy-100">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-surface text-brand-600 ring-1 ring-navy-100">
                           <FlaskConical className="h-4 w-4" />
                         </span>
                         <span className="rounded-full bg-navy-100/80 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-navy-500">
@@ -439,7 +441,7 @@ export default function LandingPage() {
       </section>
 
       {/* Report preview */}
-      <section className="bg-[#f6f9fc] py-20">
+      <section className="bg-canvas py-20">
         <div className="container grid items-center gap-12 lg:grid-cols-2">
           <motion.div {...fadeUp}>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-600">Reports</p>
@@ -457,7 +459,7 @@ export default function LandingPage() {
                 { icon: ShieldCheck, title: 'Private and secure', text: 'Report files stay in private storage and are delivered through short-lived signed links.' },
               ].map((item) => (
                 <div key={item.title} className="flex gap-3.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 ring-1 ring-navy-100">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-600 ring-1 ring-navy-100">
                     <item.icon className="h-[18px] w-[18px]" />
                   </span>
                   <div>
@@ -471,10 +473,10 @@ export default function LandingPage() {
 
           <motion.div {...fadeUp} className="relative">
             <div className="absolute -inset-4 rounded-[2rem] bg-gradient-to-br from-brand-200/40 to-indigo-200/30 blur-2xl" />
-            <div className="relative overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-lift">
+            <div className="relative overflow-hidden rounded-2xl border border-navy-100 bg-surface shadow-lift">
               <div className="flex items-center justify-between border-b border-navy-100 px-5 py-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-900 text-brand-300">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ink-900 text-brand-300">
                     <Stethoscope className="h-4 w-4" />
                   </span>
                   <div>
@@ -492,7 +494,7 @@ export default function LandingPage() {
                   { name: 'Platelets', value: '430 ×10³/µL', flag: 'High', tone: 'amber' },
                   { name: 'White cell count', value: '6.8 ×10³/µL', flag: 'Normal', tone: 'emerald' },
                 ].map((row) => (
-                  <div key={row.name} className="flex items-center justify-between rounded-xl border border-navy-100 bg-[#fbfcfe] px-3.5 py-2.5">
+                  <div key={row.name} className="flex items-center justify-between rounded-xl border border-navy-100 bg-panel px-3.5 py-2.5">
                     <div>
                       <p className="text-[12px] font-semibold text-navy-900">{row.name}</p>
                       <p className="text-[10px] text-navy-400">Reference range applied</p>
@@ -524,7 +526,7 @@ export default function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="scroll-mt-24 border-t border-navy-100 bg-white py-20">
+      <section id="faq" className="scroll-mt-24 border-t border-navy-100 bg-surface py-20">
         <div className="container grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
           <motion.div {...fadeUp}>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-600">FAQ</p>
@@ -538,7 +540,7 @@ export default function LandingPage() {
               </a>
               .
             </p>
-            <div id="privacy" className="mt-8 scroll-mt-24 rounded-2xl border border-navy-100 bg-[#f9fbfd] p-5">
+            <div id="privacy" className="mt-8 scroll-mt-24 rounded-2xl border border-navy-100 bg-canvas p-5">
               <p className="flex items-center gap-2 text-[12px] font-bold text-navy-900">
                 <LockKeyhole className="h-4 w-4 text-brand-600" /> Privacy & security
               </p>
@@ -554,7 +556,7 @@ export default function LandingPage() {
       </section>
 
       {/* CTA */}
-      <section className="relative overflow-hidden bg-navy-950 py-16">
+      <section className="relative overflow-hidden bg-ink-950 py-16">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_120%_at_20%_0%,rgba(32,177,173,0.28),transparent_60%),radial-gradient(50%_100%_at_90%_100%,rgba(99,102,241,0.25),transparent_60%)]" />
         <div className="pointer-events-none absolute inset-0 bg-dots opacity-[0.07]" />
         <div className="container relative flex flex-col items-center gap-6 text-center">
@@ -581,7 +583,7 @@ export default function LandingPage() {
 function FaqList() {
   const [open, setOpen] = useState<number | null>(0);
   return (
-    <motion.div {...fadeUp} className="divide-y divide-navy-100 rounded-2xl border border-navy-100 bg-white">
+    <motion.div {...fadeUp} className="divide-y divide-navy-100 rounded-2xl border border-navy-100 bg-surface">
       {faqs.map((faq, index) => {
         const isOpen = open === index;
         return (

@@ -4,7 +4,7 @@ import { Logo } from '@/components/brand/Logo';
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-navy-100 bg-white">
+    <footer className="border-t border-navy-100 bg-surface">
       <div className="container grid gap-10 py-14 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
         <div>
           <Logo />

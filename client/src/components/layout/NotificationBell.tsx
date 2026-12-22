@@ -54,13 +54,13 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-navy-200 bg-white text-navy-500 shadow-sm transition hover:border-navy-300 hover:text-navy-900"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-navy-200 bg-surface text-navy-500 shadow-sm transition hover:border-navy-300 hover:text-navy-900"
         aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
         aria-expanded={open}
       >
         {unread > 0 ? <BellRing className="h-[18px] w-[18px]" /> : <Bell className="h-[18px] w-[18px]" />}
         {unread > 0 && (
-          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-white">
+          <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white ring-2 ring-surface">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -74,7 +74,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
             exit={{ opacity: 0, y: 4, scale: 0.98 }}
             transition={{ duration: 0.14 }}
             className={cn(
-              'absolute top-[calc(100%+8px)] z-50 w-[340px] overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-lift',
+              'absolute top-[calc(100%+8px)] z-50 w-[340px] overflow-hidden rounded-2xl border border-navy-100 bg-surface shadow-lift',
               align === 'right' ? 'right-0' : 'left-0',
             )}
           >
@@ -115,7 +115,7 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
                       !notification.is_read && 'bg-brand-50/40',
                     )}
                   >
-                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 ring-1 ring-navy-100">
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-brand-600 ring-1 ring-navy-100">
                       {notification.type.includes('report') ? <FileText className="h-4 w-4" /> : <FlaskConical className="h-4 w-4" />}
                     </span>
                     <span className="min-w-0 flex-1">

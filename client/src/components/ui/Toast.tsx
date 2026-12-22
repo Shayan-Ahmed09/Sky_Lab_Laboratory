@@ -67,7 +67,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 24, scale: 0.97 }}
               transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-              className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-navy-100 bg-white p-3.5 shadow-lift"
+              className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-navy-100 bg-surface p-3.5 shadow-lift"
             >
               <div className="mt-0.5 shrink-0">{icons[item.tone]}</div>
               <div className="min-w-0 flex-1">

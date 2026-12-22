@@ -53,7 +53,7 @@ function CopyValue({ value, label }: { value: string; label: string }) {
           toast.error('Could not copy', 'Select the value and copy it manually.');
         }
       }}
-      className="group flex w-full items-center justify-between gap-3 rounded-xl border border-navy-200 bg-white px-3.5 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
+      className="group flex w-full items-center justify-between gap-3 rounded-xl border border-navy-200 bg-surface px-3.5 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
     >
       <span>
         <span className="block text-[10px] font-bold uppercase tracking-wider text-navy-400">{label}</span>
@@ -209,7 +209,7 @@ export default function PaymentPage() {
             {formatCurrency(payment.amount)} {payment.currency}
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
           <LockKeyhole className="h-3 w-3 text-brand-500" /> Server-verified amount
         </span>
       </div>
@@ -314,7 +314,7 @@ export default function PaymentPage() {
                   <CopyValue value={payment.booking_reference ?? ''} label="Booking reference" />
                 </div>
 
-                <ol className="space-y-2 rounded-xl border border-navy-100 bg-white px-4 py-3.5 text-[11.5px] leading-relaxed text-navy-600">
+                <ol className="space-y-2 rounded-xl border border-navy-100 bg-surface px-4 py-3.5 text-[11.5px] leading-relaxed text-navy-600">
                   <li className="flex gap-2">
                     <span className="font-bold text-brand-700">1.</span> Open Easypaisa and send the exact amount
                     shown above.
@@ -355,7 +355,7 @@ export default function PaymentPage() {
                         'flex cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-3.5 transition',
                         receipt
                           ? 'border-brand-300 bg-brand-50/50'
-                          : 'border-navy-200 bg-white hover:border-brand-300 hover:bg-brand-50/30',
+                          : 'border-navy-200 bg-surface hover:border-brand-300 hover:bg-brand-50/30',
                       )}
                     >
                       {receipt ? (
@@ -515,7 +515,7 @@ export default function PaymentPage() {
                     {index < payment.events!.length - 1 && (
                       <span className="absolute left-[7px] top-4 h-full w-px bg-navy-100" />
                     )}
-                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-white" />
+                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-surface" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2">
                         <p className="text-[12px] font-semibold text-navy-900">{titleCase(entry.event.replace(/\./g, ' '))}</p>

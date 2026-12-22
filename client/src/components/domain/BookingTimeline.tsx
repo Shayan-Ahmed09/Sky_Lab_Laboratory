@@ -54,8 +54,8 @@ export function BookingTimeline({ status, compact = false }: { status: BookingSt
                 className={cn(
                   'relative z-10 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 text-[9px] font-bold transition',
                   done && 'border-brand-500 bg-brand-500 text-white',
-                  current && 'border-brand-500 bg-white text-brand-600 ring-4 ring-brand-100',
-                  !done && !current && 'border-navy-200 bg-white text-navy-300',
+                  current && 'border-brand-500 bg-surface text-brand-600 ring-4 ring-brand-100',
+                  !done && !current && 'border-navy-200 bg-surface text-navy-300',
                 )}
               >
                 {done ? <Check className="h-3 w-3" /> : index + 1}

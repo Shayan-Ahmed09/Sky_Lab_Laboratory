@@ -42,7 +42,7 @@ export function Modal({
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center p-0 sm:items-center sm:p-5" role="dialog" aria-modal="true">
           <motion.div
-            className="absolute inset-0 bg-navy-950/50 backdrop-blur-sm"
+            className="absolute inset-0 bg-ink-950/50 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -54,7 +54,7 @@ export function Modal({
             exit={{ opacity: 0, y: 16, scale: 0.99 }}
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
             className={cn(
-              'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-navy-100 bg-white shadow-lift sm:rounded-2xl',
+              'relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl border border-navy-100 bg-surface shadow-lift sm:rounded-2xl',
               widths[size],
             )}
           >

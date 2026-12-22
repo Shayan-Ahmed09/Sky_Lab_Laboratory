@@ -11,10 +11,11 @@ The project is designed to run **with zero external configuration** for local ev
 ## 1. Feature overview
 
 ### Public
-- Marketing landing page with a real 3D hero scene.
+- Marketing landing page with a real 3D hero scene (lazily loaded so the page becomes interactive first).
+- Black and white themes across every public, patient and administrator page. The choice is saved in the browser and applied before the first paint to avoid flashing.
 - Public test catalogue, category filters, search, preparation instructions and prices.
 - Public test detail pages. Booking always requires authentication.
-- Sign-in with Google (Supabase Auth), email/password, or the local development sign-in. Patients can create their own account from the login page.
+- Sign-in with Google (Supabase Auth), email/password, or the local development sign-in. Patients can create their own account from the login page. The login form renders immediately while deployment configuration is fetched and cached.
 
 ### Patient portal (`/dashboard`)
 - Dashboard with live counts, current booking, latest published report and recent results.

@@ -57,7 +57,7 @@ export default function TestDetailPage() {
   const related = (relatedQuery.data?.tests ?? []).filter((item) => item.id !== test.id).slice(0, 4);
 
   return (
-    <div className="bg-[#f6f9fc]">
+    <div className="bg-canvas">
       <div className="container py-8 lg:py-10">
         <nav className="flex items-center gap-1.5 text-[11.5px] font-medium text-navy-400">
           <Link to="/tests" className="transition hover:text-navy-700">Test catalogue</Link>
@@ -70,7 +70,7 @@ export default function TestDetailPage() {
         <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_340px] lg:gap-8">
           <div className="space-y-6">
             <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="surface overflow-hidden">
-              <div className="relative border-b border-navy-100 bg-gradient-to-br from-navy-950 to-navy-800 px-6 py-7 sm:px-8">
+              <div className="relative border-b border-navy-100 bg-gradient-to-br from-ink-950 to-ink-800 px-6 py-7 sm:px-8">
                 <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_120%_at_90%_0%,rgba(32,177,173,0.3),transparent_60%)]" />
                 <div className="relative flex flex-wrap items-start justify-between gap-4">
                   <div>
@@ -94,7 +94,7 @@ export default function TestDetailPage() {
               <div className="px-6 py-6 sm:px-8">
                 <p className="text-[14.5px] leading-relaxed text-navy-600">{test.description}</p>
                 {test.purpose && (
-                  <div className="mt-5 rounded-xl border border-navy-100 bg-[#fbfcfe] p-4">
+                  <div className="mt-5 rounded-xl border border-navy-100 bg-panel p-4">
                     <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-navy-400">Why this test is used</p>
                     <p className="mt-1.5 text-[13px] leading-relaxed text-navy-600">{test.purpose}</p>
                   </div>
@@ -106,7 +106,7 @@ export default function TestDetailPage() {
                     { icon: Clock3, label: 'Turnaround', value: test.turnaround_hours < 24 ? `${test.turnaround_hours} hours` : `${Math.round(test.turnaround_hours / 24)} days` },
                     { icon: Utensils, label: 'Fasting', value: test.fasting_required ? test.fasting_hours ? `${test.fasting_hours} hours` : 'Required' : 'Not required' },
                   ].map((item) => (
-                    <div key={item.label} className="rounded-xl border border-navy-100 bg-white p-3.5">
+                    <div key={item.label} className="rounded-xl border border-navy-100 bg-surface p-3.5">
                       <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
                         <item.icon className="h-4 w-4" />
                       </span>
@@ -133,7 +133,7 @@ export default function TestDetailPage() {
             )}
 
             {test.disclaimer && (
-              <div className="rounded-2xl border border-navy-100 bg-white p-5">
+              <div className="rounded-2xl border border-navy-100 bg-surface p-5">
                 <p className="flex items-center gap-2 text-[12.5px] font-bold text-navy-900">
                   <ShieldCheck className="h-4 w-4 text-navy-400" /> Clinical disclaimer
                 </p>
@@ -149,7 +149,7 @@ export default function TestDetailPage() {
                     <Link
                       key={item.id}
                       to={`/tests/${item.id}`}
-                      className="group flex items-center justify-between gap-3 rounded-xl border border-navy-100 bg-white p-4 transition hover:border-brand-200 hover:shadow-soft"
+                      className="group flex items-center justify-between gap-3 rounded-xl border border-navy-100 bg-surface p-4 transition hover:border-brand-200 hover:shadow-soft"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-[13px] font-semibold text-navy-900 group-hover:text-brand-700">{item.name}</p>
@@ -191,7 +191,7 @@ export default function TestDetailPage() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-navy-100 bg-white p-4 text-center">
+            <div className="mt-4 rounded-2xl border border-navy-100 bg-surface p-4 text-center">
               <p className="text-[11px] font-semibold text-navy-900">Need help choosing?</p>
               <p className="mt-1 text-[11px] leading-relaxed text-navy-400">
                 Contact the laboratory at{' '}

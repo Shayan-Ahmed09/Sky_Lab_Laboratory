@@ -147,7 +147,7 @@ export default function AdminDashboardPage() {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {primaryStats.map((stat, index) => (
           <motion.div key={stat.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.04 }}>
-            <Link to={stat.href} className="group flex items-center gap-3.5 rounded-2xl border border-navy-100 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card">
+            <Link to={stat.href} className="group flex items-center gap-3.5 rounded-2xl border border-navy-100 bg-surface p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card">
               <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', stat.tone)}>
                 <stat.icon className="h-5 w-5" />
               </span>
@@ -163,7 +163,7 @@ export default function AdminDashboardPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {secondaryStats.map((stat) => (
-          <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-white/70 px-4 py-3">
+          <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3">
             <stat.icon className="h-4 w-4 text-navy-300" />
             <div className="min-w-0">
               {loading ? (
@@ -199,11 +199,11 @@ export default function AdminDashboardPage() {
                       <stop offset="100%" stopColor="#20b1ad" stopOpacity={0.02} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid stroke="#e8eef7" strokeDasharray="3 5" vertical={false} />
-                  <XAxis dataKey="date" tickFormatter={(value: string) => formatDate(value, 'd MMM')} tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={{ stroke: '#e8eef7' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={false} width={40} />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 5" vertical={false} />
+                  <XAxis dataKey="date" tickFormatter={(value: string) => formatDate(value, 'd MMM')} tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={{ stroke: 'var(--chart-grid)' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={false} width={40} />
                   <Tooltip
-                    contentStyle={{ borderRadius: 12, border: '1px solid #e8eef7', fontSize: 11 }}
+                    contentStyle={{ borderRadius: 12, border: '1px solid var(--chart-tooltip-border)', background: 'var(--chart-tooltip-bg)', color: 'var(--chart-tooltip-text)', fontSize: 11 }}
                     labelFormatter={(value: string) => formatDate(value, 'd MMM yyyy')}
                     formatter={(value: number) => [`${value} booking${value === 1 ? '' : 's'}`, '']}
                   />
@@ -232,7 +232,7 @@ export default function AdminDashboardPage() {
                     innerRadius={48}
                     outerRadius={78}
                     paddingAngle={2}
-                    stroke="#fff"
+                    stroke="var(--chart-surface)"
                     strokeWidth={2}
                   >
                     {(charts?.bookingsByStatus ?? []).map((entry) => (
@@ -240,7 +240,7 @@ export default function AdminDashboardPage() {
                     ))}
                   </Pie>
                   <Tooltip
-                    contentStyle={{ borderRadius: 12, border: '1px solid #e8eef7', fontSize: 11 }}
+                    contentStyle={{ borderRadius: 12, border: '1px solid var(--chart-tooltip-border)', background: 'var(--chart-tooltip-bg)', color: 'var(--chart-tooltip-text)', fontSize: 11 }}
                     formatter={(value: number, _name, item) => [value, titleCase(String((item.payload as { status: string }).status))]}
                   />
                 </PieChart>
@@ -493,10 +493,10 @@ export default function AdminDashboardPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={charts?.popularCategories ?? []} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 12 }}>
-                  <CartesianGrid stroke="#e8eef7" strokeDasharray="3 5" horizontal={false} />
-                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={false} />
-                  <YAxis type="category" dataKey="category" width={96} tick={{ fontSize: 10, fill: '#375477' }} tickLine={false} axisLine={false} />
-                  <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e8eef7', fontSize: 11 }} />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 5" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={false} />
+                  <YAxis type="category" dataKey="category" width={96} tick={{ fontSize: 10, fill: 'var(--chart-tick-strong)' }} tickLine={false} axisLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--chart-tooltip-border)', background: 'var(--chart-tooltip-bg)', color: 'var(--chart-tooltip-text)', fontSize: 11 }} />
                   <Bar dataKey="count" fill="#20b1ad" radius={[0, 6, 6, 0]} barSize={14} />
                 </BarChart>
               </ResponsiveContainer>
@@ -515,10 +515,10 @@ export default function AdminDashboardPage() {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={charts?.publicationsByWeek ?? []} margin={{ top: 4, right: 8, bottom: 0, left: -20 }}>
-                  <CartesianGrid stroke="#e8eef7" strokeDasharray="3 5" vertical={false} />
-                  <XAxis dataKey="week" tickFormatter={(value: string) => formatDate(value, 'd MMM')} tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={{ stroke: '#e8eef7' }} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#6c89b0' }} tickLine={false} axisLine={false} width={40} />
-                  <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid #e8eef7', fontSize: 11 }} labelFormatter={(value: string) => `Week of ${formatDate(value)}`} />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 5" vertical={false} />
+                  <XAxis dataKey="week" tickFormatter={(value: string) => formatDate(value, 'd MMM')} tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={{ stroke: 'var(--chart-grid)' }} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: 'var(--chart-tick)' }} tickLine={false} axisLine={false} width={40} />
+                  <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--chart-tooltip-border)', background: 'var(--chart-tooltip-bg)', color: 'var(--chart-tooltip-text)', fontSize: 11 }} labelFormatter={(value: string) => `Week of ${formatDate(value)}`} />
                   <Bar dataKey="count" fill="#818cf8" radius={[6, 6, 0, 0]} barSize={22} />
                 </BarChart>
               </ResponsiveContainer>

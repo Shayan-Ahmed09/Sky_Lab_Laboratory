@@ -289,7 +289,7 @@ export default function AdminReportDetailPage() {
                 </div>
               ) : (
                 rows.map((row, index) => (
-                  <div key={row.key} className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3">
+                  <div key={row.key} className="rounded-xl border border-navy-100 bg-panel p-3">
                     <div className="mb-2 flex items-center justify-between gap-2">
                       <span className="text-[9.5px] font-bold uppercase tracking-[0.12em] text-navy-300">Parameter {index + 1}</span>
                       {!locked && (
@@ -443,7 +443,7 @@ export default function AdminReportDetailPage() {
             </ul>
           </div>
 
-          <div className="rounded-xl border border-navy-100 bg-white p-4 text-[10.5px] leading-relaxed text-navy-400">
+          <div className="rounded-xl border border-navy-100 bg-surface p-4 text-[10.5px] leading-relaxed text-navy-400">
             <p>Report ID</p>
             <p className="mt-0.5 break-all font-mono text-[9.5px] text-navy-600">{report.id}</p>
             <p className="mt-2">Last updated</p>
@@ -476,14 +476,14 @@ export default function AdminReportDetailPage() {
         }
       >
         <div className="space-y-3 text-[11.5px]">
-          <div className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3.5">
+          <div className="rounded-xl border border-navy-100 bg-panel p-3.5">
             <p className="text-[9px] font-bold uppercase tracking-wider text-navy-300">Report file</p>
             <p className="mt-0.5 truncate font-semibold text-navy-900">{report.file_name}</p>
             <p className="mt-1 text-[10.5px] text-navy-400">
               {report.patient_name ?? 'Patient'} · {report.booking_reference} · Version {report.version}
             </p>
           </div>
-          <div className="rounded-xl border border-navy-100 bg-white p-3.5">
+          <div className="rounded-xl border border-navy-100 bg-surface p-3.5">
             <p className="text-[9px] font-bold uppercase tracking-wider text-navy-300">What happens next</p>
             <ul className="mt-1.5 space-y-1.5 text-[11px] leading-relaxed text-navy-600">
               <li>• The patient is notified and can view and download this report.</li>
@@ -506,7 +506,7 @@ export default function AdminReportDetailPage() {
 function StatusRow({ label, done, hint }: { label: string; done: boolean; hint?: string }) {
   return (
     <div className="flex items-center gap-2">
-      <span className={cn('flex h-4 w-4 items-center justify-center rounded-full border', done ? 'border-emerald-400 bg-emerald-50 text-emerald-600' : 'border-navy-200 bg-white text-transparent')}>
+      <span className={cn('flex h-4 w-4 items-center justify-center rounded-full border', done ? 'border-emerald-400 bg-emerald-50 text-emerald-600' : 'border-navy-200 bg-surface text-transparent')}>
         <Check className="h-2.5 w-2.5" />
       </span>
       <span className={cn('flex-1 text-[11.5px]', done ? 'font-semibold text-navy-800' : 'text-navy-400')}>{label}</span>

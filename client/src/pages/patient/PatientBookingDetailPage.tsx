@@ -361,7 +361,7 @@ export default function PatientBookingDetailPage() {
                 history.map((entry, index) => (
                   <div key={entry.id} className="relative flex gap-3 pb-4 last:pb-0">
                     {index < history.length - 1 && <span className="absolute left-[7px] top-4 h-full w-px bg-navy-100" />}
-                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-white" />
+                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-surface" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2">
                         <p className="text-[12px] font-semibold text-navy-900">{titleCase(entry.to_status)}</p>
@@ -392,7 +392,7 @@ export default function PatientBookingDetailPage() {
               {booking.emergency_contact && <InfoRow icon={Phone} label="Emergency" value={booking.emergency_contact} />}
             </div>
             {booking.notes && (
-              <div className="mt-4 rounded-lg border border-navy-100 bg-[#fbfcfe] p-3">
+              <div className="mt-4 rounded-lg border border-navy-100 bg-panel p-3">
                 <p className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-navy-400">
                   <MessageSquare className="h-3 w-3" /> Notes
                 </p>
@@ -401,7 +401,7 @@ export default function PatientBookingDetailPage() {
             )}
           </div>
 
-          <div className="rounded-2xl border border-navy-100 bg-white p-4">
+          <div className="rounded-2xl border border-navy-100 bg-surface p-4">
             <p className="text-[11.5px] font-semibold text-navy-900">Requested {formatDateTime(booking.created_at)}</p>
             <p className="mt-1 text-[10.5px] leading-relaxed text-navy-400">
               Booking details are visible to authorised laboratory staff only. Contact support if any information needs

@@ -116,7 +116,7 @@ export default function AdminAuditPage() {
           >
             Export CSV
           </Button>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
             <ShieldCheck className="h-3 w-3 text-brand-500" /> Admin-only · immutable
           </span>
         </div>
@@ -147,7 +147,7 @@ export default function AdminAuditPage() {
             type="button"
             onClick={clear}
             disabled={filtersCount === 0}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 text-[11.5px] font-semibold text-navy-600 transition hover:bg-navy-50 disabled:opacity-40"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-navy-200 bg-surface px-3 text-[11.5px] font-semibold text-navy-600 transition hover:bg-navy-50 disabled:opacity-40"
           >
             <X className="h-3.5 w-3.5" /> Clear
           </button>
@@ -221,11 +221,11 @@ export default function AdminAuditPage() {
                       </tr>
                       {open && (
                         <tr>
-                          <td colSpan={6} className="bg-[#fbfcfe] px-5 py-3">
+                          <td colSpan={6} className="bg-panel px-5 py-3">
                             <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-navy-400">
                               <ClipboardList className="h-3 w-3" /> Metadata
                             </p>
-                            <pre className="mt-1.5 overflow-x-auto rounded-lg border border-navy-100 bg-white p-3 font-mono text-[10px] leading-relaxed text-navy-600">
+                            <pre className="mt-1.5 overflow-x-auto rounded-lg border border-navy-100 bg-surface p-3 font-mono text-[10px] leading-relaxed text-navy-600">
                               {JSON.stringify(log.metadata ?? {}, null, 2)}
                             </pre>
                           </td>
@@ -250,7 +250,7 @@ export default function AdminAuditPage() {
         )}
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+      <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
         <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-300" />
         Audit records are written server-side on every privileged mutation. They cannot be edited or deleted through the
         application, and they deliberately exclude report file contents and clinical values.

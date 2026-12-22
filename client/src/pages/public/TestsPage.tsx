@@ -82,8 +82,8 @@ export default function TestsPage() {
   };
 
   return (
-    <div className="bg-[#f6f9fc]">
-      <section className="relative overflow-hidden border-b border-navy-100 bg-navy-950">
+    <div className="bg-canvas">
+      <section className="relative overflow-hidden border-b border-navy-100 bg-ink-950">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_120%_at_15%_0%,rgba(32,177,173,0.25),transparent_60%),radial-gradient(50%_100%_at_90%_100%,rgba(99,102,241,0.22),transparent_60%)]" />
         <div className="pointer-events-none absolute inset-0 bg-dots opacity-[0.06]" />
         <div className="container relative py-12 lg:py-16">
@@ -109,7 +109,7 @@ export default function TestsPage() {
                 updateParam('search', event.target.value);
               }}
               placeholder="Search by test name, code or description…"
-              className="h-[52px] w-full rounded-xl border border-white/15 bg-white/95 py-3.5 pl-11 pr-11 text-sm text-navy-900 shadow-lift outline-none transition placeholder:text-navy-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-400/20"
+              className="h-[52px] w-full rounded-xl border border-white/15 bg-surface/95 py-3.5 pl-11 pr-11 text-sm text-navy-900 shadow-lift outline-none transition placeholder:text-navy-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-400/20"
               aria-label="Search tests"
             />
             {search && (
@@ -191,7 +191,7 @@ export default function TestsPage() {
                       'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition',
                       sampleType === type
                         ? 'border-brand-300 bg-brand-50 text-brand-800'
-                        : 'border-navy-200 bg-white text-navy-500 hover:border-navy-300 hover:text-navy-800',
+                        : 'border-navy-200 bg-surface text-navy-500 hover:border-navy-300 hover:text-navy-800',
                     )}
                   >
                     {type}
@@ -200,7 +200,7 @@ export default function TestsPage() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-white p-4">
+            <div className="mt-4 rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 to-surface p-4">
               <p className="flex items-center gap-1.5 text-[12px] font-bold text-brand-800">
                 <TestTube2 className="h-4 w-4" /> Not sure what to book?
               </p>
@@ -237,7 +237,7 @@ export default function TestsPage() {
             ) : testsQuery.isLoading ? (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="rounded-2xl border border-navy-100 bg-white p-5">
+                  <div key={index} className="rounded-2xl border border-navy-100 bg-surface p-5">
                     <Skeleton className="h-9 w-9 rounded-xl" />
                     <Skeleton className="mt-4 h-4 w-3/4" />
                     <Skeleton className="mt-2 h-3 w-full" />
@@ -271,7 +271,7 @@ export default function TestsPage() {
                     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                       {groupTests.map((test) => (
                         <motion.div key={test.id} {...cardMotion}>
-                          <div className="group flex h-full flex-col rounded-2xl border border-navy-100 bg-white p-5 shadow-soft transition hover:border-brand-200 hover:shadow-card">
+                          <div className="group flex h-full flex-col rounded-2xl border border-navy-100 bg-surface p-5 shadow-soft transition hover:border-brand-200 hover:shadow-card">
                             <div className="flex items-start justify-between gap-2">
                               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
                                 <FlaskConical className="h-4 w-4" />

@@ -159,7 +159,7 @@ export default function AdminBookingsPage() {
               type="button"
               onClick={clear}
               disabled={filtersCount === 0}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 text-[11.5px] font-semibold text-navy-600 transition hover:bg-navy-50 disabled:opacity-40"
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-navy-200 bg-surface px-3 text-[11.5px] font-semibold text-navy-600 transition hover:bg-navy-50 disabled:opacity-40"
             >
               <X className="h-3.5 w-3.5" /> Clear
             </button>

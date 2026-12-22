@@ -115,7 +115,7 @@ export default function AdminReportsPage() {
           { label: 'Published versions', value: countFor('published'), icon: FileCheck2, tone: 'bg-emerald-50 text-emerald-600' },
           { label: 'Superseded', value: countFor('superseded'), icon: FileWarning, tone: 'bg-navy-100 text-navy-500' },
         ].map((stat) => (
-          <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-white p-3.5">
+          <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-surface p-3.5">
             <span className={cn('flex h-9 w-9 items-center justify-center rounded-lg', stat.tone)}>
               <stat.icon className="h-4 w-4" />
             </span>
@@ -137,7 +137,7 @@ export default function AdminReportsPage() {
                 onClick={() => setStatus(tab.key)}
                 className={cn(
                   'shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold transition',
-                  status === tab.key ? 'bg-navy-900 text-white' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
+                  status === tab.key ? 'tab-active' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
                 )}
               >
                 {tab.label}

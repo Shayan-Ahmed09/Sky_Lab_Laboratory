@@ -189,7 +189,7 @@ export default function AdminSettingsPage() {
 
             <div className="space-y-2.5 p-4">
               {form.slotWindows.map((window, index) => (
-                <div key={window.key} className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-3">
+                <div key={window.key} className="rounded-xl border border-navy-100 bg-panel p-3">
                   <div className="grid gap-2 sm:grid-cols-[1fr_110px_110px_110px_auto]">
                     <Input containerClassName="sm:col-span-1" label="Label" value={window.label} onChange={(event) => updateWindow(index, { label: event.target.value })} />
                     <Input label="Start" type="time" value={window.start} onChange={(event) => updateWindow(index, { start: event.target.value })} />
@@ -200,7 +200,7 @@ export default function AdminSettingsPage() {
                         type="button"
                         onClick={() => removeWindow(index)}
                         disabled={form.slotWindows.length === 1}
-                        className="flex h-[42px] w-10 items-center justify-center rounded-lg border border-navy-200 bg-white text-navy-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
+                        className="flex h-[42px] w-10 items-center justify-center rounded-lg border border-navy-200 bg-surface text-navy-400 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40"
                         aria-label="Remove window"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -237,7 +237,7 @@ export default function AdminSettingsPage() {
                         onClick={() => toggleDay(day.value)}
                         className={cn(
                           'h-9 w-12 rounded-lg border text-[11px] font-semibold transition',
-                          closed ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-navy-200 bg-white text-navy-500 hover:border-brand-200 hover:bg-brand-50/40',
+                          closed ? 'border-rose-200 bg-rose-50 text-rose-700' : 'border-navy-200 bg-surface text-navy-500 hover:border-brand-200 hover:bg-brand-50/40',
                         )}
                       >
                         {day.label}
@@ -268,7 +268,7 @@ export default function AdminSettingsPage() {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-navy-200 bg-[#fbfcfe] p-3.5">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-navy-200 bg-panel p-3.5">
                 <input
                   type="checkbox"
                   className="mt-0.5 h-4 w-4 accent-brand-600"
@@ -349,7 +349,7 @@ export default function AdminSettingsPage() {
                 />
               </div>
 
-              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-navy-200 bg-[#fbfcfe] p-3.5">
+              <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-navy-200 bg-panel p-3.5">
                 <input
                   type="checkbox"
                   className="mt-0.5 h-4 w-4 accent-brand-600"
@@ -389,7 +389,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-navy-100 bg-white p-5">
+          <div className="rounded-2xl border border-navy-100 bg-surface p-5">
             <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-navy-400">
               <Settings2 className="h-3.5 w-3.5" /> At a glance
             </p>
@@ -421,12 +421,12 @@ export default function AdminSettingsPage() {
             </Link>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-300" />
             Settings changes are validated server-side and recorded in the audit log.
           </div>
 
-          <div className="rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+          <div className="rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
             <Info className="mb-1 h-3.5 w-3.5 text-navy-300" />
             Slot capacity is enforced inside a database transaction, so two patients cannot take the last place.
           </div>

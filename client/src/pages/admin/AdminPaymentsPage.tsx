@@ -98,7 +98,7 @@ export default function AdminPaymentsPage() {
             payment ledger.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
           <Wallet className="h-3 w-3 text-brand-500" /> {metrics?.total_records ?? 0} payment records
         </span>
       </div>

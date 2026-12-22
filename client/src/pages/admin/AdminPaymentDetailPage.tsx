@@ -317,7 +317,7 @@ export default function AdminPaymentDetailPage() {
                     {index < payment.events!.length - 1 && (
                       <span className="absolute left-[7px] top-4 h-full w-px bg-navy-100" />
                     )}
-                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-white" />
+                    <span className="relative mt-1 h-[15px] w-[15px] shrink-0 rounded-full border-2 border-brand-400 bg-surface" />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-2">
                         <p className="text-[12px] font-semibold text-navy-900">

@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     container: {
@@ -15,7 +16,28 @@ export default {
     },
     extend: {
       colors: {
+        // Adaptive neutral palette: values are defined in index.css and invert
+        // automatically when the `dark` class is present on <html>.
         navy: {
+          50: 'rgb(var(--navy-50) / <alpha-value>)',
+          100: 'rgb(var(--navy-100) / <alpha-value>)',
+          200: 'rgb(var(--navy-200) / <alpha-value>)',
+          300: 'rgb(var(--navy-300) / <alpha-value>)',
+          400: 'rgb(var(--navy-400) / <alpha-value>)',
+          500: 'rgb(var(--navy-500) / <alpha-value>)',
+          600: 'rgb(var(--navy-600) / <alpha-value>)',
+          700: 'rgb(var(--navy-700) / <alpha-value>)',
+          800: 'rgb(var(--navy-800) / <alpha-value>)',
+          900: 'rgb(var(--navy-900) / <alpha-value>)',
+          950: 'rgb(var(--navy-950) / <alpha-value>)',
+        },
+        // Semantic surfaces that follow the active theme.
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        // Fixed dark palette for intentionally dark areas (admin sidebar, hero
+        // panels, primary buttons) so they stay dark in both themes.
+        ink: {
           50: '#f4f7fb',
           100: '#e8eef7',
           200: '#c9d6e8',

@@ -108,7 +108,7 @@ export default function PatientBookingsPage() {
                 }}
                 className={cn(
                   'shrink-0 rounded-lg px-3 py-1.5 text-[11.5px] font-semibold transition',
-                  status === tab.key ? 'bg-navy-900 text-white' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
+                  status === tab.key ? 'tab-active' : 'text-navy-500 hover:bg-navy-50 hover:text-navy-900',
                 )}
               >
                 {tab.label}
@@ -167,7 +167,7 @@ export default function PatientBookingsPage() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: index * 0.03 }}
-                className="rounded-xl border border-navy-100 bg-[#fbfcfe] p-4 transition hover:border-brand-200 hover:bg-white hover:shadow-soft"
+                className="rounded-xl border border-navy-100 bg-panel p-4 transition hover:border-brand-200 hover:bg-surface hover:shadow-soft"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">

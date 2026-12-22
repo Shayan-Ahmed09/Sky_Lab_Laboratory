@@ -10,6 +10,18 @@
       content="SkyLab — book diagnostic tests, schedule home sample collection and access securely published laboratory reports."
     />
     <title>SkyLab — Diagnostic Testing, Made Simple</title>
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('skylab.theme');
+          var dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.classList.toggle('dark', dark);
+          document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#080d16' : '#071426');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

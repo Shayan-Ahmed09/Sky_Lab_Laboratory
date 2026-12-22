@@ -29,7 +29,7 @@ export default function AuthCallbackPage() {
   }, [status]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-navy-950 px-4">
+    <div className="flex min-h-screen items-center justify-center bg-ink-950 px-4">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(60%_60%_at_50%_20%,rgba(32,177,173,0.22),transparent_65%)]" />
       <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-8 text-center backdrop-blur-xl">
         <div className="mb-6 flex justify-center">

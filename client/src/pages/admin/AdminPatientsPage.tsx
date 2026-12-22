@@ -95,7 +95,7 @@ export default function AdminPatientsPage() {
           >
             Export CSV
           </Button>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-white px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-navy-200 bg-surface px-3 py-1.5 text-[10.5px] font-semibold text-navy-500">
             <Users className="h-3 w-3 text-brand-500" /> {data?.total ?? 0} registered patient{data?.total === 1 ? '' : 's'}
           </span>
         </div>
@@ -149,7 +149,7 @@ export default function AdminPatientsPage() {
             type="button"
             onClick={clearFilters}
             disabled={!hasFilters}
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-navy-200 bg-white px-3 text-[11.5px] font-semibold text-navy-600 transition hover:bg-navy-50 disabled:opacity-40"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-navy-200 bg-surface px-3 text-[11.5px] font-semibold text-navy-600 transition hover:bg-navy-50 disabled:opacity-40"
           >
             <X className="h-3.5 w-3.5" /> Clear
           </button>

@@ -12,7 +12,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (status === 'loading') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f9fc]">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <PageLoader label="Preparing your secure session…" />
       </div>
     );
@@ -20,7 +20,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (status === 'error') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f9fc] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <div className="surface max-w-md px-6 py-10 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-50 text-rose-500">
             <WifiOff className="h-6 w-6" />
@@ -67,7 +67,7 @@ export function RequireAdmin() {
   const { user } = useAuth();
   if (user && user.role !== 'admin') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f9fc] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <div className="surface max-w-md px-6 py-10 text-center">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
             <ShieldX className="h-6 w-6" />

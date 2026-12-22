@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { Logo } from '@/components/brand/Logo';
 import { NotificationBell } from './NotificationBell';
+import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn, initials } from '@/lib/utils';
 
 const groups = [
@@ -127,8 +128,8 @@ export function AdminLayout() {
   const location = useLocation();
 
   return (
-    <div className="min-h-screen bg-[#f6f9fc]">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] flex-col bg-navy-950 px-3.5 py-5 lg:flex">
+    <div className="min-h-screen bg-canvas">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[256px] flex-col bg-ink-950 px-3.5 py-5 lg:flex">
         <Link to="/admin" className="mb-6 px-1.5" aria-label="SkyLab administration">
           <Logo inverted />
         </Link>
@@ -140,14 +141,14 @@ export function AdminLayout() {
         {drawerOpen && (
           <>
             <motion.div
-              className="fixed inset-0 z-40 bg-navy-950/50 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-40 bg-ink-950/50 backdrop-blur-sm lg:hidden"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setDrawerOpen(false)}
             />
             <motion.aside
-              className="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-navy-950 px-3.5 py-5 lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 flex w-[280px] flex-col bg-ink-950 px-3.5 py-5 lg:hidden"
               initial={{ x: -300 }}
               animate={{ x: 0 }}
               exit={{ x: -300 }}
@@ -167,7 +168,7 @@ export function AdminLayout() {
       </AnimatePresence>
 
       <div className="lg:pl-[256px]">
-        <header className="sticky top-0 z-20 border-b border-navy-100/80 bg-white/80 backdrop-blur-xl">
+        <header className="sticky top-0 z-20 border-b border-navy-100/80 bg-surface/80 backdrop-blur-xl">
           <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button
@@ -185,6 +186,7 @@ export function AdminLayout() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
               <Link to="/admin/bookings?status=pending_review" className="hidden rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition hover:bg-amber-100 sm:block">
                 Review queue

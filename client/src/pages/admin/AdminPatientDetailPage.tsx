@@ -80,7 +80,7 @@ export default function AdminPatientDetailPage() {
       </button>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="surface overflow-hidden">
-        <div className="relative border-b border-navy-100 bg-gradient-to-br from-navy-950 to-navy-800 px-5 py-6 sm:px-6">
+        <div className="relative border-b border-navy-100 bg-gradient-to-br from-ink-950 to-ink-800 px-5 py-6 sm:px-6">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_130%_at_85%_0%,rgba(32,177,173,0.28),transparent_60%)]" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -210,7 +210,7 @@ export default function AdminPatientDetailPage() {
         </div>
       </div>
 
-      <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+      <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
         <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-300" />
         Patient contact details are shown only to authorised laboratory staff. Access is recorded in the audit log, and
         reports remain private to the patient except through this administrative view.
@@ -333,7 +333,7 @@ function EditPatientDialog({
         </div>
         <Input label="Address" value={addressLine} onChange={(event) => setAddressLine(event.target.value)} />
         <Input label="City" value={city} onChange={(event) => setCity(event.target.value)} />
-        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-[#fbfcfe] px-3 py-2.5">
+        <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-panel px-3 py-2.5">
           <input
             type="checkbox"
             className="h-4 w-4 accent-brand-600"

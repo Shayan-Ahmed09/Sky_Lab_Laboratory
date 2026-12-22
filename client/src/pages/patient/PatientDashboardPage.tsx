@@ -127,7 +127,7 @@ export default function PatientDashboardPage() {
               <motion.div key={stat.label} {...fadeUp} transition={{ duration: 0.4, delay: index * 0.04 }}>
                 <Link
                   to={stat.href}
-                  className="group flex items-center gap-3.5 rounded-2xl border border-navy-100 bg-white p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card"
+                  className="group flex items-center gap-3.5 rounded-2xl border border-navy-100 bg-surface p-4 shadow-soft transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card"
                 >
                   <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', stat.tone)}>
                     <stat.icon className="h-5 w-5" />
@@ -184,7 +184,7 @@ export default function PatientDashboardPage() {
                       View details <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
-                  <div className="mt-6 rounded-xl border border-navy-100 bg-[#fbfcfe] px-3 py-4 sm:px-4">
+                  <div className="mt-6 rounded-xl border border-navy-100 bg-panel px-3 py-4 sm:px-4">
                     <BookingTimeline status={activeBooking.status} />
                   </div>
                   <p className="mt-3 text-[10.5px] text-navy-300">Last updated {formatDateTime(activeBooking.updated_at)}</p>
@@ -258,7 +258,7 @@ export default function PatientDashboardPage() {
                 )}
               </motion.div>
 
-              <motion.div {...fadeUp} transition={{ duration: 0.4, delay: 0.18 }} className="rounded-2xl border border-navy-100 bg-gradient-to-br from-navy-950 to-navy-800 p-5 text-white">
+              <motion.div {...fadeUp} transition={{ duration: 0.4, delay: 0.18 }} className="rounded-2xl border border-navy-100 bg-gradient-to-br from-ink-950 to-ink-800 p-5 text-white">
                 <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-brand-300">
                   <TrendingUp className="h-3.5 w-3.5" /> Health insights
                 </p>
@@ -334,7 +334,7 @@ export default function PatientDashboardPage() {
               { to: '/dashboard/insights', icon: TrendingUp, title: 'Health insights', text: 'Charts and result trends' },
               { to: '/dashboard/profile', icon: UserRound, title: 'Profile', text: 'Contact and collection details' },
             ].map((item) => (
-              <Link key={item.to} to={item.to} className="group flex items-center gap-3 rounded-xl border border-navy-100 bg-white p-3.5 transition hover:border-brand-200 hover:shadow-soft">
+              <Link key={item.to} to={item.to} className="group flex items-center gap-3 rounded-xl border border-navy-100 bg-surface p-3.5 transition hover:border-brand-200 hover:shadow-soft">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy-50 text-navy-500 transition group-hover:bg-brand-50 group-hover:text-brand-600">
                   <item.icon className="h-4 w-4" />
                 </span>

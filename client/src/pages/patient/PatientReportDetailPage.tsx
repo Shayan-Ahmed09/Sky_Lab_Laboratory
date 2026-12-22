@@ -82,7 +82,7 @@ export default function PatientReportDetailPage() {
       </button>
 
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="surface overflow-hidden">
-        <div className="relative border-b border-navy-100 bg-gradient-to-br from-navy-950 to-navy-800 px-5 py-6 sm:px-6">
+        <div className="relative border-b border-navy-100 bg-gradient-to-br from-ink-950 to-ink-800 px-5 py-6 sm:px-6">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_120%_at_90%_0%,rgba(32,177,173,0.25),transparent_60%)]" />
           <div className="relative flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -187,7 +187,7 @@ export default function PatientReportDetailPage() {
             )}
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-white/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
+          <div className="flex items-start gap-2.5 rounded-xl border border-navy-100 bg-surface/70 px-4 py-3 text-[10.5px] leading-relaxed text-navy-400">
             <BookOpenCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-navy-300" />
             Reference ranges are supplied by the laboratory for this report. Ranges can vary with age, sex, method and
             clinical context. Do not change medication or treatment based on this page.
@@ -214,12 +214,12 @@ export default function PatientReportDetailPage() {
             >
               Download report
             </Button>
-            <Link to={`/dashboard/bookings/${report.booking_id}`} className="mt-2 flex h-9 w-full items-center justify-center gap-1 rounded-lg border border-navy-200 bg-white text-[11.5px] font-semibold text-navy-700 transition hover:bg-navy-50">
+            <Link to={`/dashboard/bookings/${report.booking_id}`} className="mt-2 flex h-9 w-full items-center justify-center gap-1 rounded-lg border border-navy-200 bg-surface text-[11.5px] font-semibold text-navy-700 transition hover:bg-navy-50">
               View booking <ChevronRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="rounded-2xl border border-navy-100 bg-white p-4">
+          <div className="rounded-2xl border border-navy-100 bg-surface p-4">
             <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-navy-900">
               <Stethoscope className="h-3.5 w-3.5 text-brand-500" /> Discuss with your doctor
             </p>

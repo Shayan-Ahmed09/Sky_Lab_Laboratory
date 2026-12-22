@@ -150,7 +150,9 @@ The generated SQL is `supabase/migrations/20260101000000_init.sql`.
      - `https://skylab-lime.vercel.app/auth/callback`
      - `https://client-sand-omega-13.vercel.app/auth/callback`
 
-   The login page only shows the Google button after the API reports the provider as enabled (`GET /api/config` → `authProviders.google`), so no frontend redeploy is needed after toggling the provider.
+   The API caches the provider list for up to 5 minutes per warm serverless instance (GET /api/config), so allow a few minutes or trigger a new deployment after enabling the provider. The browser also caches /api/config briefly and renders the email/password form immediately on repeat visits.
+
+The login page only shows the Google button after the API reports the provider as enabled (`GET /api/config` → `authProviders.google`), so no frontend redeploy is needed after toggling the provider.
 
 The app's callback route is `/auth/callback`. When the redirect fails with
 `redirect_uri_mismatch`, the Google and Supabase URL lists do not exactly match.
