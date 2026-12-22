@@ -35,22 +35,50 @@ import { Input, Textarea } from '@/components/ui/Field';
 import { EmptyState, ErrorState, PageLoader, ProgressBar } from '@/components/ui/Feedback';
 import { BookingStatusBadge, PaymentStatusBadge, ReportStatusBadge } from '@/components/domain/StatusBadge';
 import { BookingTimeline } from '@/components/domain/BookingTimeline';
-import { cn, formatCurrency, formatDate, formatDateTime, formatWindow, titleCase, ageFromDob } from '@/lib/utils';
+import {
+  BOOKING_STATUS_META,
+  cn,
+  formatCurrency,
+  formatDate,
+  formatDateTime,
+  formatWindow,
+  titleCase,
+  ageFromDob,
+} from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
 import type { BookingStatus } from '@/types';
 
 const TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   pending_review: ['approved', 'rejected', 'cancelled'],
-  approved: ['collector_assigned', 'cancelled'],
-  collector_assigned: ['sample_collected', 'cancelled'],
-  sample_collected: ['received_at_lab', 'cancelled'],
-  received_at_lab: ['processing', 'cancelled'],
-  processing: ['report_ready', 'cancelled'],
+  approved: [
+    'collector_assigned',
+    'sample_collected',
+    'received_at_lab',
+    'processing',
+    'report_ready',
+    'completed',
+    'cancelled',
+  ],
+  collector_assigned: ['sample_collected', 'received_at_lab', 'processing', 'report_ready', 'completed', 'cancelled'],
+  sample_collected: ['received_at_lab', 'processing', 'report_ready', 'completed', 'cancelled'],
+  received_at_lab: ['processing', 'report_ready', 'completed', 'cancelled'],
+  processing: ['report_ready', 'completed', 'cancelled'],
   report_ready: ['completed', 'cancelled'],
   completed: [],
   rejected: [],
   cancelled: [],
 };
+
+/** Forward order used for the one-click "Next step" action. */
+const WORKFLOW_ORDER: BookingStatus[] = [
+  'approved',
+  'collector_assigned',
+  'sample_collected',
+  'received_at_lab',
+  'processing',
+  'report_ready',
+  'completed',
+];
 
 type ModalKind = 'approve' | 'reject' | 'reschedule' | 'collector' | 'cancel' | 'complete' | 'upload' | null;
 
@@ -159,7 +187,34 @@ export default function AdminBookingDetailPage() {
 
   const availableDays = availabilityQuery.data?.days ?? [];
   const activeDay = availableDays.find((day) => day.date === slotDate) ?? availableDays[0];
-  const nextStatuses = booking ? TRANSITIONS[booking.status].filter((status) => !['approved', 'collector_assigned', 'cancelled', 'rejected'].includes(status)) : [];
+  const allowedNext = booking ? TRANSITIONS[booking.status] : [];
+  const nextStatus = allowedNext.length
+    ? WORKFLOW_ORDER.find((status) => allowedNext.includes(status)) ?? null
+    : null;
+  const skipStatuses =
+    booking?.status === 'pending_review' || !nextStatus
+      ? []
+      : WORKFLOW_ORDER.filter((status) => allowedNext.includes(status) && status !== nextStatus);
+
+  const runStatus = (status: BookingStatus) => {
+    if (status === 'approved') {
+      setModal('approve');
+      setCollector('');
+      setNote('');
+      return;
+    }
+    if (status === 'collector_assigned') {
+      setCollector('');
+      setModal('collector');
+      return;
+    }
+    if (status === 'completed') {
+      setModal('complete');
+      setNote('');
+      return;
+    }
+    actionMutation.mutate(status);
+  };
 
   const reports = booking?.reports ?? [];
   const draftReport = reports.find((report) => !['published', 'superseded'].includes(report.status));
@@ -224,28 +279,38 @@ export default function AdminBookingDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {booking.status === 'pending_review' && (
+            {booking.status === 'pending_review' ? (
               <>
-                <Button size="sm" variant="secondary" onClick={() => { setModal('approve'); setCollector(''); setNote(''); }} leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}>
+                <Button size="sm" variant="primary" onClick={() => { setModal('approve'); setCollector(''); setNote(''); }} leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}>
                   Approve
                 </Button>
                 <Button size="sm" variant="outline" className="text-rose-600" onClick={() => { setModal('reject'); setReason(''); }} leftIcon={<XCircle className="h-3.5 w-3.5" />}>
                   Decline
                 </Button>
               </>
-            )}
+            ) : nextStatus ? (
+              <Button
+                size="sm"
+                variant="primary"
+                loading={actionMutation.isPending}
+                onClick={() => runStatus(nextStatus)}
+                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+              >
+                Next: {BOOKING_STATUS_META[nextStatus].label}
+              </Button>
+            ) : null}
             {booking.status !== 'cancelled' && booking.status !== 'rejected' && (
               <Button size="sm" variant="outline" onClick={() => { setModal('reschedule'); setSlotId(''); setNote(''); }} leftIcon={<CalendarDays className="h-3.5 w-3.5" />}>
                 Reschedule
               </Button>
             )}
-            {!['completed', 'cancelled', 'rejected'].includes(booking.status) && (
-              <Button size="sm" variant="outline" onClick={() => setModal('collector')} leftIcon={<Truck className="h-3.5 w-3.5" />}>
+            {!['completed', 'cancelled', 'rejected'].includes(booking.status) && nextStatus !== 'collector_assigned' && (
+              <Button size="sm" variant="outline" onClick={() => { setCollector(''); setModal('collector'); }} leftIcon={<Truck className="h-3.5 w-3.5" />}>
                 Collector
               </Button>
             )}
             {!['cancelled', 'rejected'].includes(booking.status) && (
-              <Button size="sm" variant="primary" onClick={() => { setModal('upload'); setFile(null); setFileError(null); }} leftIcon={<UploadCloud className="h-3.5 w-3.5" />}>
+              <Button size="sm" variant="outline" onClick={() => { setModal('upload'); setFile(null); setFileError(null); }} leftIcon={<UploadCloud className="h-3.5 w-3.5" />}>
                 Upload report
               </Button>
             )}
@@ -422,29 +487,48 @@ export default function AdminBookingDetailPage() {
               <ClipboardList className="h-3.5 w-3.5" /> Workflow
             </h2>
             <p className="mt-2 text-[10.5px] leading-relaxed text-navy-400">
-              Current: <span className="font-semibold text-navy-700">{titleCase(booking.status)}</span>
+              Current: <span className="font-semibold text-navy-700">{BOOKING_STATUS_META[booking.status].label}</span>
             </p>
-            {nextStatuses.length > 0 ? (
+            {booking.status === 'pending_review' ? (
               <div className="mt-3 space-y-1.5">
-                {nextStatuses.map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    disabled={actionMutation.isPending}
-                    onClick={() => {
-                      if (status === 'completed') {
-                        setModal('complete');
-                        setNote('');
-                      } else {
-                        actionMutation.mutate(status);
-                      }
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg border border-navy-200 bg-surface px-3 py-2 text-[11.5px] font-semibold text-navy-700 transition hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
-                  >
-                    Mark {titleCase(status)}
-                    <ArrowRight className="h-3.5 w-3.5 text-navy-300" />
-                  </button>
-                ))}
+                <button
+                  type="button"
+                  onClick={() => { setModal('approve'); setCollector(''); setNote(''); }}
+                  className="flex w-full items-center justify-between rounded-lg bg-brand-500 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-brand-600"
+                >
+                  Approve booking
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : nextStatus ? (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  disabled={actionMutation.isPending}
+                  onClick={() => runStatus(nextStatus)}
+                  className="flex w-full items-center justify-between rounded-lg bg-brand-500 px-3 py-2 text-[11.5px] font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50"
+                >
+                  Next: {BOOKING_STATUS_META[nextStatus].label}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+                {skipStatuses.length > 0 && (
+                  <div className="mt-3">
+                    <p className="text-[9.5px] font-bold uppercase tracking-wider text-navy-300">Skip to</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {skipStatuses.map((status) => (
+                        <button
+                          key={status}
+                          type="button"
+                          disabled={actionMutation.isPending}
+                          onClick={() => runStatus(status)}
+                          className="rounded-md border border-navy-200 bg-surface px-2 py-1 text-[10px] font-semibold text-navy-600 transition hover:border-brand-300 hover:bg-brand-50/50 disabled:opacity-50"
+                        >
+                          {BOOKING_STATUS_META[status].label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <p className="mt-2 rounded-lg bg-navy-50 px-3 py-2 text-[10.5px] text-navy-400">No further status transitions are available.</p>

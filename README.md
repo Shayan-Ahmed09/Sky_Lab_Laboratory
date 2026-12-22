@@ -19,7 +19,7 @@ The project is designed to run **with zero external configuration** for local ev
 
 ### Patient portal (`/dashboard`)
 - Dashboard with live counts, current booking, latest published report and recent results.
-- Four-step booking wizard: tests → collection window → patient/address details → review. Includes preparation acknowledgement and capacity-safe submission.
+- Two-step booking wizard: tests and collection window → patient/address details with city dropdown and inline review. Includes preparation acknowledgement and capacity-safe submission.
 - Booking history with status filters, search and a per-booking timeline.
 - Cancellation before collector assignment (configurable by the laboratory).
 - **Easypaisa checkout**: server-calculated PKR total, receiving number with copy button, booking reference, transaction-ID submission with an optional private receipt screenshot, live verification status and retry/re-submission.
@@ -30,7 +30,7 @@ The project is designed to run **with zero external configuration** for local ev
 
 ### Administrator portal (`/admin`)
 - Operations dashboard: pending queue, today's schedule, KPI cards and DB-driven charts.
-- Booking workflow: approve, reject, reschedule, assign collector, advance status, internal notes, upload report versions.
+- Booking workflow: approve, reject, reschedule, assign collector and advance with one primary “Next step” action (or skip ahead to a later stage); report-ready/completed still require a published report. Internal notes and report-version upload included.
 - Report pipeline: status tabs with counts, structured-results editor, automatic reference flags, manual review and publication.
 - Test and category CRUD, activation toggles.
 - Schedule management: generate windows from defaults, close/open a date, add/edit/delete slots and capacity.

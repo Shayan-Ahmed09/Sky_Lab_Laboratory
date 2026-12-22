@@ -12,8 +12,6 @@ import {
   ClipboardList,
   CreditCard,
   FlaskConical,
-  Home,
-  Info,
   MapPin,
   Search,
   ShieldCheck,
@@ -26,6 +24,7 @@ import { api } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input, Select, Textarea } from '@/components/ui/Field';
+import { CitySelect } from '@/components/ui/CitySelect';
 import { EmptyState, Skeleton } from '@/components/ui/Feedback';
 import { Logo } from '@/components/brand/Logo';
 import { cn, formatCurrency, formatLongDate, formatWindow, ageFromDob } from '@/lib/utils';
@@ -33,10 +32,8 @@ import { navButtonClass } from '@/components/ui/button-styles';
 import type { AvailabilityDay, LabTest, Slot } from '@/types';
 
 const STEPS = [
-  { title: 'Tests', icon: FlaskConical },
-  { title: 'Collection', icon: CalendarDays },
-  { title: 'Details', icon: UserRound },
-  { title: 'Review', icon: ClipboardList },
+  { title: 'Tests & time', icon: FlaskConical },
+  { title: 'Details & confirm', icon: UserRound },
 ];
 
 type FormState = {
@@ -149,18 +146,16 @@ export default function BookingWizardPage() {
     const next: Record<string, string> = {};
     if (index === 0) {
       if (selectedIds.length === 0) next.tests = 'Select at least one test to continue.';
-    }
-    if (index === 1) {
       if (!slotId) next.slot = 'Choose a collection window.';
     }
-    if (index === 2) {
+    if (index === 1) {
       if (form.patientName.trim().length < 3) next.patientName = 'Enter the patient’s full name (at least 3 characters).';
       const digits = form.contactPhone.replace(/\D/g, '');
       if (digits.length < 7 || !/^\+?[\d\s\-()]+$/.test(form.contactPhone.trim())) {
         next.contactPhone = 'Enter a valid contact number.';
       }
       if (form.addressLine.trim().length < 10) next.addressLine = 'Enter a complete collection address (at least 10 characters).';
-      if (form.city.trim().length < 2) next.city = 'Enter your city.';
+      if (form.city.trim().length < 2) next.city = 'Select your city.';
       if (!form.dateOfBirth) next.dateOfBirth = 'Enter the patient’s date of birth.';
       else {
         const age = ageFromDob(form.dateOfBirth);
@@ -212,17 +207,17 @@ export default function BookingWizardPage() {
     },
     onError: (error) => {
       setSubmitError(error instanceof Error ? error.message : 'The booking could not be submitted.');
-      setStep(3);
+      setStep(1);
     },
   });
 
   const submit = () => {
     setSubmitError(null);
-    if (!validateStep(2)) {
-      setStep(2);
+    if (!validateStep(0)) {
+      setStep(0);
       return;
     }
-    if (!slotId) {
+    if (!validateStep(1)) {
       setStep(1);
       return;
     }
@@ -251,13 +246,13 @@ export default function BookingWizardPage() {
             Book your diagnostic tests
           </h1>
           <p className="mt-1.5 text-[13px] text-navy-500">
-            Hello {user?.fullName?.split(' ')[0] ?? 'there'} — complete the steps below. You can review everything before
-            submitting.
+            Hello {user?.fullName?.split(' ')[0] ?? 'there'} — two quick steps: pick your tests and time, then confirm
+            your details.
           </p>
         </div>
 
         {/* Stepper */}
-        <div className="mb-6 grid grid-cols-4 gap-1.5 sm:gap-3">
+        <div className="mb-6 grid grid-cols-2 gap-1.5 sm:gap-3">
           {STEPS.map((item, index) => {
             const state = index < step ? 'done' : index === step ? 'current' : 'todo';
             return (
@@ -311,8 +306,8 @@ export default function BookingWizardPage() {
                   <div>
                     <StepHeader
                       number="01"
-                      title="Select your tests"
-                      description="Choose one or more tests. Preparation requirements are shown for each test."
+                      title="Select tests & collection time"
+                      description="Pick one or more tests, then choose a date and collection window. Availability is live and enforced by the laboratory."
                     />
                     <div className="border-b border-navy-100 px-5 py-4 sm:px-6">
                       <div className="relative">
@@ -335,7 +330,7 @@ export default function BookingWizardPage() {
                       </div>
                     </div>
 
-                    <div className="max-h-[520px] overflow-y-auto">
+                    <div className="max-h-[420px] overflow-y-auto">
                       {testsQuery.isLoading ? (
                         <div className="space-y-2 p-4">
                           {Array.from({ length: 5 }).map((_, index) => (
@@ -399,17 +394,21 @@ export default function BookingWizardPage() {
                       )}
                     </div>
                     {errors.tests && <p className="error-text px-5 pb-4 sm:px-6">{errors.tests}</p>}
-                  </div>
-                )}
 
-                {step === 1 && (
-                  <div>
-                    <StepHeader
-                      number="02"
-                      title="Choose a collection window"
-                      description="Availability is live and enforced by the laboratory. Times are shown in Asia/Karachi."
-                    />
-                    <div className="px-5 pb-2 pt-4 sm:px-6">
+                    <div className="border-t border-navy-100 px-5 pb-2 pt-5 sm:px-6">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="flex items-center gap-1.5 text-[13px] font-bold text-navy-900">
+                            <CalendarDays className="h-4 w-4 text-brand-500" /> Collection window
+                          </h3>
+                          <p className="mt-0.5 text-[11px] text-navy-400">Times are shown in Asia/Karachi.</p>
+                        </div>
+                        {activeSlot && (
+                          <span className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-1 text-[10px] font-bold text-brand-700">
+                            {formatLongDate(activeSlot.slot_date)} · {activeSlot.label}
+                          </span>
+                        )}
+                      </div>
                       <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
                         {availabilityQuery.isLoading
                           ? Array.from({ length: 7 }).map((_, index) => (
@@ -474,14 +473,20 @@ export default function BookingWizardPage() {
                   </div>
                 )}
 
-                {step === 2 && (
+                {step === 1 && (
                   <div>
                     <StepHeader
-                      number="03"
-                      title="Collection details & preparation"
-                      description="Tell us where to collect the sample. Details are prefilled from your profile where available."
+                      number="02"
+                      title="Details & confirm"
+                      description="Tell us where to collect the sample, review the summary and submit. Details are prefilled from your profile where available."
                     />
                     <div className="space-y-4 px-5 py-5 sm:px-6">
+                      {submitError && (
+                        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12.5px] font-medium text-rose-700">
+                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                          {submitError}
+                        </div>
+                      )}
                       <div className="grid gap-4 sm:grid-cols-2">
                         <Input
                           label="Patient full name"
@@ -513,13 +518,12 @@ export default function BookingWizardPage() {
                       />
 
                       <div className="grid gap-4 sm:grid-cols-2">
-                        <Input
+                        <CitySelect
                           label="City"
                           required
                           value={form.city}
                           onChange={(event) => setForm({ ...form, city: event.target.value })}
                           error={errors.city}
-                          placeholder="Karachi"
                         />
                         <Input
                           label="Date of birth"
@@ -591,65 +595,40 @@ export default function BookingWizardPage() {
                         </span>
                       </label>
                       {errors.acknowledged && <p className="error-text">{errors.acknowledged}</p>}
-                    </div>
-                  </div>
-                )}
 
-                {step === 3 && (
-                  <div>
-                    <StepHeader
-                      number="04"
-                      title="Review & submit"
-                      description="Check the details below. The laboratory will review your request before confirming the visit."
-                    />
-                    <div className="space-y-4 px-5 py-5 sm:px-6">
-                      {submitError && (
-                        <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12.5px] font-medium text-rose-700">
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                          {submitError}
-                        </div>
-                      )}
-
-                      <ReviewBlock title="Tests" icon={<FlaskConical className="h-4 w-4" />} onEdit={() => setStep(0)}>
-                        <div className="space-y-1.5">
-                          {selectedTests.map((test) => (
-                            <div key={test.id} className="flex items-center justify-between gap-3 text-[12.5px]">
-                              <span className="text-navy-700">{test.name}</span>
-                              <span className="font-semibold text-navy-900">{formatCurrency(test.price)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </ReviewBlock>
-
-                      <ReviewBlock title="Collection" icon={<Home className="h-4 w-4" />} onEdit={() => setStep(1)}>
-                        <p className="text-[12.5px] font-semibold text-navy-900">
-                          {activeSlot ? formatLongDate(activeSlot.slot_date) : '—'}
+                      <div className="rounded-xl border border-navy-100 bg-panel p-4">
+                        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-navy-500">
+                          <ClipboardList className="h-3.5 w-3.5" /> Review before submitting
                         </p>
-                        <p className="mt-0.5 text-[12px] text-navy-500">
-                          {activeSlot ? `${activeSlot.label} · ${formatWindow(activeSlot.start_time, activeSlot.end_time)}` : '—'}
-                        </p>
-                      </ReviewBlock>
-
-                      <ReviewBlock title="Patient & address" icon={<UserRound className="h-4 w-4" />} onEdit={() => setStep(2)}>
-                        <dl className="grid gap-x-6 gap-y-2 text-[12.5px] sm:grid-cols-2">
+                        <dl className="mt-2.5 grid gap-x-6 gap-y-2 text-[12.5px] sm:grid-cols-2">
+                          <ReviewRow
+                            label="Tests"
+                            value={`${selectedTests.length} selected · ${formatCurrency(subtotal)}`}
+                          />
+                          <ReviewRow label="City" value={form.city} />
+                          <ReviewRow
+                            label="Collection"
+                            value={
+                              activeSlot
+                                ? `${formatLongDate(activeSlot.slot_date)} · ${activeSlot.label} (${formatWindow(activeSlot.start_time, activeSlot.end_time)})`
+                                : '—'
+                            }
+                            className="sm:col-span-2"
+                          />
                           <ReviewRow label="Patient" value={form.patientName} />
                           <ReviewRow label="Contact" value={form.contactPhone} />
-                          <ReviewRow label="Date of birth" value={form.dateOfBirth} />
-                          <ReviewRow label="Emergency contact" value={form.emergencyContact || '—'} />
-                          <ReviewRow label="Address" value={`${form.addressLine}, ${form.city}`} className="sm:col-span-2" />
+                          <ReviewRow label="Address" value={form.addressLine} className="sm:col-span-2" />
                         </dl>
-                      </ReviewBlock>
-
-                      <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-                        <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-amber-900">
-                          <Info className="h-3.5 w-3.5" /> What happens next
-                        </p>
-                        <p className="mt-1 text-[11.5px] leading-relaxed text-amber-900/75">
-                          Your booking is submitted with status <span className="font-semibold">pending review</span>.
-                          The laboratory reviews it and assigns a collector. You then pay{' '}
-                          <span className="font-semibold">{formatCurrency(total)}</span> via Easypaisa and submit the
-                          transaction ID — a staff member verifies it before the payment is marked paid.
-                        </p>
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy-100 pt-2.5">
+                          <p className="text-[11px] leading-relaxed text-navy-400">
+                            Submitting creates a <span className="font-semibold text-navy-700">pending review</span> request.
+                            The laboratory reviews it and you then pay{' '}
+                            <span className="font-semibold text-navy-700">{formatCurrency(total)}</span> via Easypaisa.
+                          </p>
+                          <button type="button" onClick={() => setStep(0)} className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">
+                            Edit tests or time
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -667,7 +646,7 @@ export default function BookingWizardPage() {
                   )}
                   {step < STEPS.length - 1 ? (
                     <Button onClick={goNext} rightIcon={<ArrowRight className="h-4 w-4" />}>
-                      Continue
+                      Continue to details
                     </Button>
                   ) : (
                     <Button
@@ -816,32 +795,6 @@ function DateChip({ day, active, onClick }: { day: AvailabilityDay; active: bool
       <span className="mt-0.5 text-[9.5px] font-semibold text-navy-400">{month}</span>
       <span className={cn('mt-1 text-[8.5px] font-semibold', active ? 'text-brand-600' : 'text-navy-300')}>{day.slots.length} slot{day.slots.length === 1 ? '' : 's'}</span>
     </button>
-  );
-}
-
-function ReviewBlock({
-  title,
-  icon,
-  onEdit,
-  children,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  onEdit: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-navy-100 bg-panel p-4">
-      <div className="mb-2.5 flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-navy-500">
-          {icon} {title}
-        </p>
-        <button type="button" onClick={onEdit} className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">
-          Edit
-        </button>
-      </div>
-      {children}
-    </div>
   );
 }
 

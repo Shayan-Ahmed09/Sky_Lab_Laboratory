@@ -23,7 +23,8 @@ import { api } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
-import { Input } from '@/components/ui/Field';
+import { Input, Select } from '@/components/ui/Field';
+import { cityOptions } from '@/lib/cities';
 import { ErrorState, PageLoader } from '@/components/ui/Feedback';
 import { BookingStatusBadge } from '@/components/domain/StatusBadge';
 import { ageFromDob, cn, formatDate, initials } from '@/lib/utils';
@@ -332,7 +333,14 @@ function EditPatientDialog({
           <Input label="Emergency contact" value={emergencyContact} onChange={(event) => setEmergencyContact(event.target.value)} />
         </div>
         <Input label="Address" value={addressLine} onChange={(event) => setAddressLine(event.target.value)} />
-        <Input label="City" value={city} onChange={(event) => setCity(event.target.value)} />
+        <Select label="City" value={city} onChange={(event) => setCity(event.target.value)}>
+          <option value="">Select city</option>
+          {cityOptions(city).map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </Select>
         <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-navy-200 bg-panel px-3 py-2.5">
           <input
             type="checkbox"

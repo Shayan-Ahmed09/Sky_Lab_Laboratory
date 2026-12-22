@@ -39,14 +39,26 @@ export const BOOKING_STATUSES = [
 
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
-/** Allowed administrative transitions. Patients may only cancel early states. */
+/**
+ * Allowed administrative transitions. Patients may only cancel early states.
+ * Once a booking is approved, staff can jump straight to any later stage so
+ * routine collections do not require a separate click for every status.
+ */
 export const STATUS_TRANSITIONS: Record<BookingStatus, BookingStatus[]> = {
   pending_review: ['approved', 'rejected', 'cancelled'],
-  approved: ['collector_assigned', 'cancelled'],
-  collector_assigned: ['sample_collected', 'cancelled'],
-  sample_collected: ['received_at_lab', 'cancelled'],
-  received_at_lab: ['processing', 'cancelled'],
-  processing: ['report_ready', 'cancelled'],
+  approved: [
+    'collector_assigned',
+    'sample_collected',
+    'received_at_lab',
+    'processing',
+    'report_ready',
+    'completed',
+    'cancelled',
+  ],
+  collector_assigned: ['sample_collected', 'received_at_lab', 'processing', 'report_ready', 'completed', 'cancelled'],
+  sample_collected: ['received_at_lab', 'processing', 'report_ready', 'completed', 'cancelled'],
+  received_at_lab: ['processing', 'report_ready', 'completed', 'cancelled'],
+  processing: ['report_ready', 'completed', 'cancelled'],
   report_ready: ['completed', 'cancelled'],
   completed: [],
   rejected: [],

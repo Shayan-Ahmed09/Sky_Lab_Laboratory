@@ -1,0 +1,58 @@
+/** Cities offered in the collection city dropdown. */
+export const PAKISTAN_CITIES: string[] = [
+  'Karachi',
+  'Lahore',
+  'Islamabad',
+  'Rawalpindi',
+  'Faisalabad',
+  'Multan',
+  'Peshawar',
+  'Quetta',
+  'Hyderabad',
+  'Gujranwala',
+  'Sialkot',
+  'Sukkur',
+  'Bahawalpur',
+  'Sargodha',
+  'Abbottabad',
+  'Mardan',
+  'Gujrat',
+  'Sheikhupura',
+  'Jhang',
+  'Rahim Yar Khan',
+  'Dera Ghazi Khan',
+  'Sahiwal',
+  'Okara',
+  'Wah Cantonment',
+  'Kasur',
+  'Mingora',
+  'Nawabshah',
+  'Mirpur Khas',
+  'Chiniot',
+  'Kamoke',
+  'Burewala',
+  'Jhelum',
+  'Muzaffargarh',
+  'Khanewal',
+  'Dera Ismail Khan',
+  'Turbat',
+  'Muzaffarabad',
+  'Gilgit',
+  'Skardu',
+  'Attock',
+  'Chakwal',
+  'Vehari',
+  'Pakpattan',
+  'Nowshera',
+  'Swabi',
+  'Charsadda',
+  'Kohat',
+  'Bannu',
+];
+
+/** Returns the city list, keeping a saved/legacy city that is not in the standard list. */
+export function cityOptions(current?: string | null): string[] {
+  const value = current?.trim();
+  if (value && !PAKISTAN_CITIES.includes(value)) return [value, ...PAKISTAN_CITIES];
+  return [...PAKISTAN_CITIES];
+}

@@ -368,22 +368,25 @@ Settings body:
 | GET | `/api/admin/bookings/:id` | – | Full detail incl. patient contact and report versions |
 | POST | `/api/admin/bookings/:id/approve` | `{ collector?, note? }` | `pending_review` → `approved` or `collector_assigned` |
 | POST | `/api/admin/bookings/:id/reject` | `{ reason }` | `pending_review` → `rejected` |
-| PATCH | `/api/admin/bookings/:id/status` | `{ status, note?, cancellationReason? }` | Sequential transitions only; `409` otherwise |
+| PATCH | `/api/admin/bookings/:id/status` | `{ status, note?, cancellationReason? }` | Forward transitions (adjacent or skip ahead); `409` otherwise |
 | PATCH | `/api/admin/bookings/:id/schedule` | `{ slotId, note? }` | Capacity-checked reschedule |
 | PATCH | `/api/admin/bookings/:id/collector` | `{ collector }` | Assign/change collector |
 | PATCH | `/api/admin/bookings/:id/notes` | `{ adminNotes }` | Internal only, never shown to patients |
 | POST | `/api/admin/bookings/:id/reports` | `multipart/form-data` field `file` | PDF/PNG/JPEG, ≤10 MB, magic-byte checked |
 
-Allowed status transitions (all others return `409`):
+Allowed status transitions (all others return `409`). Once a booking is approved, staff may advance one stage at a time or skip ahead to any later workflow stage; `report_ready` and `completed` always require a published report.
 
 ```
-pending_review → approved | cancelled
-approved → collector_assigned | cancelled
-collector_assigned → sample_collected | cancelled
-sample_collected → received_at_lab | cancelled
-received_at_lab → processing | cancelled
-processing → report_ready (only with a published report) | cancelled
-report_ready → completed
+pending_review → approved | rejected | cancelled
+approved → collector_assigned | sample_collected | received_at_lab | processing | report_ready* | completed* | cancelled
+collector_assigned → sample_collected | received_at_lab | processing | report_ready* | completed* | cancelled
+sample_collected → received_at_lab | processing | report_ready* | completed* | cancelled
+received_at_lab → processing | report_ready* | completed* | cancelled
+processing → report_ready* | completed* | cancelled
+report_ready → completed*
+completed → (none)
+
+* requires a published report; ending states rejected/cancelled allow no further transitions.
 ```
 
 ### Tests and categories

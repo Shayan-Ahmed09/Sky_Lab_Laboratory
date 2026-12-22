@@ -9,7 +9,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/services/api';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Field';
+import { Input, Select } from '@/components/ui/Field';
+import { cityOptions } from '@/lib/cities';
 import { cn, formatDate, initials } from '@/lib/utils';
 
 const schema = z.object({
@@ -196,12 +197,18 @@ export default function PatientProfilePage() {
               placeholder="House / flat, street, area"
               hint={<><MapPin className="h-3.5 w-3.5" /> Used to prefill new bookings.</>}
             />
-            <Input
+            <Select
               label="City"
               {...form.register('city')}
               error={form.formState.errors.city?.message}
-              placeholder="Karachi"
-            />
+            >
+              <option value="">Select city</option>
+              {cityOptions(profile?.city).map((city) => (
+                <option key={city} value={city}>
+                  {city}
+                </option>
+              ))}
+            </Select>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy-100 bg-navy-50/40 px-5 py-4">
