@@ -104,6 +104,7 @@ export default function PatientReportDetailPage() {
             <Button
               variant="secondary"
               loading={downloadMutation.isPending}
+              loadingText="Preparing download…"
               onClick={() => downloadMutation.mutate()}
               leftIcon={<Download className="h-4 w-4" />}
             >
@@ -209,6 +210,7 @@ export default function PatientReportDetailPage() {
               variant="primary"
               className="mt-4 w-full"
               loading={downloadMutation.isPending}
+              loadingText="Preparing download…"
               onClick={() => downloadMutation.mutate()}
               leftIcon={<Download className="h-4 w-4" />}
             >

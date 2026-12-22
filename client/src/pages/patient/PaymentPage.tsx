@@ -453,6 +453,7 @@ export default function PaymentPage() {
                 <Button
                   variant="secondary"
                   loading={retryMutation.isPending}
+                  loadingText="Retrying payment…"
                   onClick={() => retryMutation.mutate(payment.id)}
                   leftIcon={<RefreshCw className="h-4 w-4" />}
                 >

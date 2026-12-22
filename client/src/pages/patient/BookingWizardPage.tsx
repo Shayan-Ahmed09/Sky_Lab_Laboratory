@@ -25,7 +25,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input, Select, Textarea } from '@/components/ui/Field';
 import { CitySelect } from '@/components/ui/CitySelect';
-import { EmptyState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, LoadingMessage, Skeleton, SkeletonList } from '@/components/ui/Feedback';
 import { Logo } from '@/components/brand/Logo';
 import { cn, formatCurrency, formatLongDate, formatWindow, ageFromDob } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
@@ -332,11 +332,7 @@ export default function BookingWizardPage() {
 
                     <div className="max-h-[420px] overflow-y-auto">
                       {testsQuery.isLoading ? (
-                        <div className="space-y-2 p-4">
-                          {Array.from({ length: 5 }).map((_, index) => (
-                            <Skeleton key={index} className="h-16 w-full rounded-xl" />
-                          ))}
-                        </div>
+                        <SkeletonList count={5} itemClassName="h-16" label="Loading available tests…" />
                       ) : filteredTests.length === 0 ? (
                         <EmptyState
                           icon={<FlaskConical className="h-6 w-6" />}
@@ -409,6 +405,9 @@ export default function BookingWizardPage() {
                           </span>
                         )}
                       </div>
+                      {availabilityQuery.isLoading && (
+                        <LoadingMessage label="Checking available collection dates and windows…" className="mb-3" />
+                      )}
                       <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
                         {availabilityQuery.isLoading
                           ? Array.from({ length: 7 }).map((_, index) => (
@@ -653,6 +652,7 @@ export default function BookingWizardPage() {
                       variant="secondary"
                       onClick={submit}
                       loading={createBooking.isPending}
+                      loadingText="Submitting booking…"
                       leftIcon={<CheckCircle2 className="h-4 w-4" />}
                     >
                       Submit booking request

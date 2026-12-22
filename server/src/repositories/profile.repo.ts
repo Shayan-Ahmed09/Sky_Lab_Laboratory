@@ -32,34 +32,27 @@ export async function upsertPatientDetails(
     emergency_contact?: string | null;
   },
 ): Promise<void> {
-  const existing = await q.query<Row>('SELECT * FROM patient_details WHERE patient_id = $1', [patientId]);
-  const current = existing[0] ?? {};
-  const merged = {
-    phone: details.phone !== undefined ? details.phone : current.phone ?? null,
-    date_of_birth:
-      details.date_of_birth !== undefined ? details.date_of_birth : current.date_of_birth ?? null,
-    address_line: details.address_line !== undefined ? details.address_line : current.address_line ?? null,
-    city: details.city !== undefined ? details.city : current.city ?? null,
-    emergency_contact:
-      details.emergency_contact !== undefined ? details.emergency_contact : current.emergency_contact ?? null,
-  };
+  const provided: Record<string, unknown> = {};
+  for (const key of ['phone', 'date_of_birth', 'address_line', 'city', 'emergency_contact'] as const) {
+    if (details[key] !== undefined) provided[key] = details[key] ?? null;
+  }
   await q.query(
     `INSERT INTO patient_details (patient_id, phone, date_of_birth, address_line, city, emergency_contact)
-     VALUES ($1,$2,$3,$4,$5,$6)
+     VALUES (
+       $1,
+       CASE WHEN $2::jsonb ? 'phone' THEN $2::jsonb->>'phone' ELSE NULL END,
+       CASE WHEN $2::jsonb ? 'date_of_birth' THEN ($2::jsonb->>'date_of_birth')::date ELSE NULL END,
+       CASE WHEN $2::jsonb ? 'address_line' THEN $2::jsonb->>'address_line' ELSE NULL END,
+       CASE WHEN $2::jsonb ? 'city' THEN $2::jsonb->>'city' ELSE NULL END,
+       CASE WHEN $2::jsonb ? 'emergency_contact' THEN $2::jsonb->>'emergency_contact' ELSE NULL END
+     )
      ON CONFLICT (patient_id) DO UPDATE SET
-       phone = EXCLUDED.phone,
-       date_of_birth = EXCLUDED.date_of_birth,
-       address_line = EXCLUDED.address_line,
-       city = EXCLUDED.city,
-       emergency_contact = EXCLUDED.emergency_contact`,
-    [
-      patientId,
-      merged.phone,
-      merged.date_of_birth,
-      merged.address_line,
-      merged.city,
-      merged.emergency_contact,
-    ],
+       phone = CASE WHEN $2::jsonb ? 'phone' THEN EXCLUDED.phone ELSE patient_details.phone END,
+       date_of_birth = CASE WHEN $2::jsonb ? 'date_of_birth' THEN EXCLUDED.date_of_birth ELSE patient_details.date_of_birth END,
+       address_line = CASE WHEN $2::jsonb ? 'address_line' THEN EXCLUDED.address_line ELSE patient_details.address_line END,
+       city = CASE WHEN $2::jsonb ? 'city' THEN EXCLUDED.city ELSE patient_details.city END,
+       emergency_contact = CASE WHEN $2::jsonb ? 'emergency_contact' THEN EXCLUDED.emergency_contact ELSE patient_details.emergency_contact END`,
+    [patientId, JSON.stringify(provided)],
   );
 }
 
@@ -90,28 +83,32 @@ export async function listPatients(
     conditions.push(`p.is_active = $${params.length}`);
   }
   const where = conditions.join(' AND ');
-  const [countRows, items] = await Promise.all([
-    q.query<Row>(
+  const rows = await q.query<Row>(
+    `SELECT p.id, p.full_name, p.email, p.created_at, p.is_active,
+            d.phone, d.date_of_birth::text AS date_of_birth, d.city,
+            (SELECT count(*)::int FROM bookings b WHERE b.patient_id = p.id) AS bookings_count,
+            (SELECT count(*)::int FROM reports r WHERE r.patient_id = p.id AND r.status = 'published') AS published_reports,
+            (SELECT max(b.created_at) FROM bookings b WHERE b.patient_id = p.id) AS last_booking_at,
+            count(*) OVER()::int AS __total
+     FROM profiles p
+     LEFT JOIN patient_details d ON d.patient_id = p.id
+     WHERE ${where}
+     ORDER BY p.created_at DESC
+     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, options.limit, options.offset],
+  );
+  let total = rows[0]?.__total ?? 0;
+  if (!rows.length && options.offset > 0) {
+    const countRows = await q.query<Row>(
       `SELECT count(*)::int AS total FROM profiles p
        LEFT JOIN patient_details d ON d.patient_id = p.id
        WHERE ${where}`,
       params,
-    ),
-    q.query<Row>(
-      `SELECT p.id, p.full_name, p.email, p.created_at, p.is_active,
-              d.phone, d.date_of_birth::text AS date_of_birth, d.city,
-              (SELECT count(*)::int FROM bookings b WHERE b.patient_id = p.id) AS bookings_count,
-              (SELECT count(*)::int FROM reports r WHERE r.patient_id = p.id AND r.status = 'published') AS published_reports,
-              (SELECT max(b.created_at) FROM bookings b WHERE b.patient_id = p.id) AS last_booking_at
-       FROM profiles p
-       LEFT JOIN patient_details d ON d.patient_id = p.id
-       WHERE ${where}
-       ORDER BY p.created_at DESC
-       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-      [...params, options.limit, options.offset],
-    ),
-  ]);
-  return { items, total: countRows[0]?.total ?? 0 };
+    );
+    total = countRows[0]?.total ?? 0;
+  }
+  const items = rows.map(({ __total: _total, ...patient }) => patient);
+  return { items, total };
 }
 
 export async function listPatientCities(q: Queryable): Promise<string[]> {
@@ -125,30 +122,29 @@ export async function listPatientCities(q: Queryable): Promise<string[]> {
 }
 
 export async function getPatientOverview(q: Queryable, patientId: string): Promise<Row | null> {
-  const profile = await q.query<Row>(
+  const rows = await q.query<Row>(
     `SELECT p.id, p.full_name, p.email, p.created_at, p.is_active,
             d.phone, d.date_of_birth::text AS date_of_birth,
-            d.address_line, d.city, d.emergency_contact
+            d.address_line, d.city, d.emergency_contact,
+            (SELECT coalesce(jsonb_agg(to_jsonb(b) ORDER BY b.created_at DESC), '[]'::jsonb)
+             FROM (
+               SELECT id, reference, status, collection_date::text AS collection_date, window_label, created_at
+               FROM bookings WHERE patient_id = p.id ORDER BY created_at DESC LIMIT 10
+             ) b) AS bookings,
+            (SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.published_at DESC), '[]'::jsonb)
+             FROM (
+               SELECT r.id, r.version, r.file_name, r.published_at, b.reference
+               FROM reports r JOIN bookings b ON b.id = r.booking_id
+               WHERE r.patient_id = p.id AND r.status = 'published'
+               ORDER BY r.published_at DESC LIMIT 10
+             ) r) AS reports
      FROM profiles p LEFT JOIN patient_details d ON d.patient_id = p.id
      WHERE p.id = $1 AND p.role = 'patient'`,
     [patientId],
   );
-  if (!profile[0]) return null;
-  const [bookings, reports] = await Promise.all([
-    q.query<Row>(
-      `SELECT id, reference, status, collection_date::text AS collection_date, window_label, created_at
-       FROM bookings WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 10`,
-      [patientId],
-    ),
-    q.query<Row>(
-      `SELECT r.id, r.version, r.file_name, r.published_at, b.reference
-       FROM reports r JOIN bookings b ON b.id = r.booking_id
-       WHERE r.patient_id = $1 AND r.status = 'published'
-       ORDER BY r.published_at DESC LIMIT 10`,
-      [patientId],
-    ),
-  ]);
-  return { ...profile[0], bookings, reports };
+  const overview = rows[0];
+  if (!overview) return null;
+  return { ...overview, bookings: overview.bookings ?? [], reports: overview.reports ?? [] };
 }
 
 export async function updatePatientActive(

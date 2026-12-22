@@ -111,6 +111,7 @@ export default function AdminAuditPage() {
           <Button
             variant="outline"
             loading={exporting}
+            loadingText="Exporting CSV…"
             onClick={() => void exportCsv()}
             leftIcon={<Download className="h-4 w-4" />}
           >
@@ -164,7 +165,7 @@ export default function AdminAuditPage() {
             <ErrorState title="Audit log could not be loaded" message={(auditQuery.error as Error)?.message} onRetry={() => void auditQuery.refetch()} />
           </div>
         ) : auditQuery.isLoading ? (
-          <SkeletonTable rows={8} columns={6} />
+          <SkeletonTable rows={8} columns={6} label="Loading the audit log…" />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<Activity className="h-6 w-6" />}

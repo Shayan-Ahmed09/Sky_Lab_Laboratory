@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonList } from '@/components/ui/Feedback';
 import { PaymentStatusBadge } from '@/components/domain/StatusBadge';
 import { cn, formatCurrency, formatDateTime } from '@/lib/utils';
 
@@ -132,11 +132,7 @@ export default function PatientPaymentsPage() {
         </div>
 
         {paymentsQuery.isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-16 rounded-xl" />
-            ))}
-          </div>
+          <SkeletonList count={4} itemClassName="h-16" label="Loading your payments…" />
         ) : paymentsQuery.isError ? (
           <ErrorState onRetry={() => void paymentsQuery.refetch()} />
         ) : payments.length === 0 ? (

@@ -11,6 +11,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Field';
 import { cityOptions } from '@/lib/cities';
+import { LoadingMessage, Skeleton } from '@/components/ui/Feedback';
 import { cn, formatDate, initials } from '@/lib/utils';
 
 const schema = z.object({
@@ -132,6 +133,27 @@ export default function PatientProfilePage() {
   const hasChanges = form.formState.isDirty;
   const passwordManaged = config?.authMode === 'supabase';
 
+  if (!profile) {
+    return (
+      <div className="space-y-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600">Account</p>
+          <h1 className="mt-1.5 text-2xl font-extrabold tracking-[-0.03em] text-navy-950">Profile & security</h1>
+        </div>
+        <div className="surface space-y-4 p-5" role="status" aria-live="polite" aria-busy="true">
+          <LoadingMessage label="Loading your profile details…" />
+          <div className="grid gap-4 sm:grid-cols-2" aria-hidden>
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-10 w-full rounded-xl" />
+            <Skeleton className="h-10 w-full rounded-xl" />
+          </div>
+          <Skeleton className="h-24 w-full rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -217,7 +239,14 @@ export default function PatientProfilePage() {
               <Button type="button" variant="ghost" size="sm" onClick={() => form.reset()} disabled={!hasChanges}>
                 Reset
               </Button>
-              <Button type="submit" size="sm" loading={mutation.isPending} disabled={!hasChanges} leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}>
+              <Button
+                type="submit"
+                size="sm"
+                loading={mutation.isPending}
+                loadingText="Saving changes…"
+                disabled={!hasChanges}
+                leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
+              >
                 Save changes
               </Button>
             </div>
@@ -273,6 +302,7 @@ export default function PatientProfilePage() {
                   type="submit"
                   size="sm"
                   loading={passwordMutation.isPending}
+                  loadingText="Updating password…"
                   disabled={!passwordForm.formState.isDirty}
                   leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
                 >

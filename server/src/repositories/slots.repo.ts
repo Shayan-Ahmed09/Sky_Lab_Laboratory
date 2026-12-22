@@ -33,10 +33,13 @@ export async function groupAvailability(
   q: Queryable,
   options: { days: number; from?: string },
 ): Promise<Array<{ date: string; slots: Row[] }>> {
-  const settings = await getSettings(q);
-  const from = options.from && options.from >= todayInAppTz() ? options.from : todayInAppTz();
+  const today = todayInAppTz();
+  const from = options.from && options.from >= today ? options.from : today;
   const to = addDays(from, Math.max(1, Math.min(options.days, 60)) - 1);
-  const slots = await listSlots(q, { from, to, onlyAvailable: true, includeDisabled: false });
+  const [settings, slots] = await Promise.all([
+    getSettings(q),
+    listSlots(q, { from, to, onlyAvailable: true, includeDisabled: false }),
+  ]);
   const grouped = new Map<string, Row[]>();
   for (const slot of slots) {
     const list = grouped.get(slot.slot_date) ?? [];

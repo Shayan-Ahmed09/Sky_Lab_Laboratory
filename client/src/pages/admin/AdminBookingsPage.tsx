@@ -99,7 +99,7 @@ export default function AdminBookingsPage() {
           <p className="mt-1.5 text-[13px] text-navy-500">Review, approve, schedule and progress every home collection.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" loading={exporting} onClick={() => void exportCsv()} leftIcon={<Download className="h-4 w-4" />}>
+          <Button variant="outline" loading={exporting} loadingText="Exporting CSV…" onClick={() => void exportCsv()} leftIcon={<Download className="h-4 w-4" />}>
             Export CSV
           </Button>
           <Link to="/admin/bookings?status=pending_review" className={navButtonClass('outline')}>
@@ -176,7 +176,7 @@ export default function AdminBookingsPage() {
             <ErrorState title="Bookings could not be loaded" message={(bookingsQuery.error as Error)?.message} onRetry={() => void bookingsQuery.refetch()} />
           </div>
         ) : bookingsQuery.isLoading ? (
-          <SkeletonTable rows={6} columns={7} />
+          <SkeletonTable rows={6} columns={7} label="Loading bookings…" />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<ClipboardList className="h-6 w-6" />}

@@ -24,7 +24,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input, Select, Textarea } from '@/components/ui/Field';
-import { EmptyState, ErrorState, SkeletonTable } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonGrid, SkeletonTable } from '@/components/ui/Feedback';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { LabTest, TestCategory } from '@/types';
 
@@ -305,7 +305,7 @@ export default function AdminTestsPage() {
           </div>
 
           {testsQuery.isLoading ? (
-            <SkeletonTable rows={6} columns={6} />
+            <SkeletonTable rows={6} columns={6} label="Loading the test catalogue…" />
           ) : filtered.length === 0 ? (
             <EmptyState
               icon={<FlaskConical className="h-6 w-6" />}
@@ -347,6 +347,10 @@ export default function AdminTestsPage() {
               </table>
             </div>
           )}
+        </div>
+      ) : testsQuery.isLoading ? (
+        <div className="surface overflow-hidden">
+          <SkeletonGrid count={6} itemClassName="h-36" label="Loading categories…" />
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -406,7 +410,7 @@ export default function AdminTestsPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setTestModal({ open: false, test: null })}>Cancel</Button>
-            <Button variant="secondary" loading={saveTest.isPending} onClick={() => saveTest.mutate()} leftIcon={<Check className="h-4 w-4" />}>
+            <Button variant="secondary" loading={saveTest.isPending} loadingText="Saving test…" onClick={() => saveTest.mutate()} leftIcon={<Check className="h-4 w-4" />}>
               {testModal.test ? 'Save changes' : 'Create test'}
             </Button>
           </>
@@ -467,6 +471,7 @@ export default function AdminTestsPage() {
             <Button
               variant="danger"
               loading={deleteTest.isPending}
+              loadingText="Deleting test…"
               disabled={!deleteTarget}
               onClick={() => deleteTarget && deleteTest.mutate(deleteTarget)}
               leftIcon={<Trash2 className="h-4 w-4" />}
@@ -503,7 +508,7 @@ export default function AdminTestsPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setCategoryModal({ open: false, category: null })}>Cancel</Button>
-            <Button variant="secondary" loading={saveCategory.isPending} onClick={() => saveCategory.mutate()}>
+            <Button variant="secondary" loading={saveCategory.isPending} loadingText="Saving category…" onClick={() => saveCategory.mutate()}>
               {categoryModal.category ? 'Save changes' : 'Create category'}
             </Button>
           </>

@@ -308,6 +308,7 @@ function EditPatientDialog({
           <Button
             variant="secondary"
             loading={mutation.isPending}
+            loadingText="Saving changes…"
             onClick={() => mutation.mutate()}
             leftIcon={<CheckCircle2 className="h-4 w-4" />}
           >

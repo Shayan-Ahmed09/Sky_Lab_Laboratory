@@ -20,7 +20,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Field';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonList } from '@/components/ui/Feedback';
 import { cn, formatLongDate, formatWindow } from '@/lib/utils';
 import type { Slot } from '@/types';
 
@@ -191,8 +191,8 @@ export default function AdminSchedulePage() {
       {slotsQuery.isError ? (
         <ErrorState title="Schedule could not be loaded" message={(slotsQuery.error as Error)?.message} onRetry={() => void slotsQuery.refetch()} />
       ) : slotsQuery.isLoading ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((key) => <Skeleton key={key} className="h-36 w-full rounded-2xl" />)}
+        <div className="surface overflow-hidden">
+          <SkeletonList count={3} itemClassName="h-36 rounded-2xl" label="Loading the collection schedule…" />
         </div>
       ) : grouped.length === 0 ? (
         <div className="surface">
@@ -290,7 +290,7 @@ export default function AdminSchedulePage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setGenerateOpen(false)}>Cancel</Button>
-            <Button variant="secondary" loading={generate.isPending} onClick={() => generate.mutate()} leftIcon={<RefreshCw className="h-4 w-4" />}>
+            <Button variant="secondary" loading={generate.isPending} loadingText="Generating schedule…" onClick={() => generate.mutate()} leftIcon={<RefreshCw className="h-4 w-4" />}>
               Generate schedule
             </Button>
           </>
@@ -329,7 +329,7 @@ export default function AdminSchedulePage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setAddDate(null)}>Cancel</Button>
-            <Button variant="secondary" loading={createSlot.isPending} onClick={() => createSlot.mutate()} leftIcon={<CalendarPlus className="h-4 w-4" />}>
+            <Button variant="secondary" loading={createSlot.isPending} loadingText="Creating window…" onClick={() => createSlot.mutate()} leftIcon={<CalendarPlus className="h-4 w-4" />}>
               Create window
             </Button>
           </>
@@ -354,7 +354,7 @@ export default function AdminSchedulePage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setEdit(null)}>Cancel</Button>
-            <Button variant="secondary" loading={updateSlot.isPending} onClick={() => updateSlot.mutate()} leftIcon={<Check className="h-4 w-4" />}>
+            <Button variant="secondary" loading={updateSlot.isPending} loadingText="Saving changes…" onClick={() => updateSlot.mutate()} leftIcon={<Check className="h-4 w-4" />}>
               Save changes
             </Button>
           </>

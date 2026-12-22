@@ -90,6 +90,7 @@ export default function AdminPatientsPage() {
           <Button
             variant="outline"
             loading={exporting}
+            loadingText="Exporting CSV…"
             onClick={() => void exportCsv()}
             leftIcon={<Download className="h-4 w-4" />}
           >
@@ -173,7 +174,7 @@ export default function AdminPatientsPage() {
             />
           </div>
         ) : patientsQuery.isLoading ? (
-          <SkeletonTable rows={8} columns={7} />
+          <SkeletonTable rows={8} columns={7} label="Loading patients…" />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<Users className="h-6 w-6" />}

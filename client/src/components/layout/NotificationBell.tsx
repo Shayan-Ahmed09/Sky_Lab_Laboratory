@@ -6,6 +6,7 @@ import { Bell, BellRing, CheckCheck, FileText, FlaskConical } from 'lucide-react
 import { api } from '@/services/api';
 import { useNotificationsQuery } from '@/hooks/useNotifications';
 import { cn, formatDateTime } from '@/lib/utils';
+import { LoadingMessage } from '@/components/ui/Feedback';
 import type { Notification } from '@/types';
 
 function notificationLink(notification: Notification): string {
@@ -93,10 +94,13 @@ export function NotificationBell({ align = 'right' }: { align?: 'left' | 'right'
             </div>
             <div className="max-h-[360px] overflow-y-auto">
               {isLoading ? (
-                <div className="space-y-3 p-4">
-                  {[0, 1, 2].map((key) => (
-                    <div key={key} className="skeleton h-14 w-full" />
-                  ))}
+                <div className="p-4" role="status" aria-live="polite" aria-busy="true">
+                  <LoadingMessage label="Loading your notifications…" />
+                  <div className="mt-3 space-y-3" aria-hidden>
+                    {[0, 1, 2].map((key) => (
+                      <div key={key} className="skeleton h-14 w-full rounded-xl" />
+                    ))}
+                  </div>
                 </div>
               ) : items.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">

@@ -25,7 +25,7 @@ import {
 const HeroScene = lazy(() => import('@/components/three/HeroScene').then((module) => ({ default: module.HeroScene })));
 import { api } from '@/services/api';
 import { formatCurrency, cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/Feedback';
+import { LoadingMessage, Skeleton } from '@/components/ui/Feedback';
 import { navButtonClass } from '@/components/ui/button-styles';
 
 const fadeUp = {
@@ -394,6 +394,11 @@ export default function LandingPage() {
           </div>
 
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {isLoading && (
+              <div className="sm:col-span-2 lg:col-span-3">
+                <LoadingMessage label="Loading popular tests from the catalogue…" />
+              </div>
+            )}
             {isLoading
               ? Array.from({ length: 6 }).map((_, index) => (
                   <div key={index} className="rounded-2xl border border-navy-100 bg-surface p-5">

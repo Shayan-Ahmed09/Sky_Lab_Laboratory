@@ -7,7 +7,7 @@ import { api } from '@/services/api';
 import { useNotificationsQuery } from '@/hooks/useNotifications';
 import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonList } from '@/components/ui/Feedback';
 import { cn, formatDateTime } from '@/lib/utils';
 import type { Notification } from '@/types';
 
@@ -76,6 +76,7 @@ export default function PatientNotificationsPage() {
             size="sm"
             disabled={unread === 0 || readAllMutation.isPending}
             loading={readAllMutation.isPending}
+            loadingText="Marking read…"
             onClick={() => readAllMutation.mutate()}
             leftIcon={<CheckCheck className="h-3.5 w-3.5" />}
           >
@@ -94,11 +95,7 @@ export default function PatientNotificationsPage() {
             />
           </div>
         ) : isLoading ? (
-          <div className="space-y-2 p-4">
-            {[0, 1, 2, 3].map((key) => (
-              <Skeleton key={key} className="h-20 w-full rounded-xl" />
-            ))}
-          </div>
+          <SkeletonList count={4} itemClassName="h-20" label="Loading your notifications…" />
         ) : items.length === 0 ? (
           <EmptyState
             icon={unreadOnly ? <BellOff className="h-6 w-6" /> : <Bell className="h-6 w-6" />}

@@ -5,16 +5,42 @@ import { Button } from './Button';
 
 export function Spinner({ className, label }: { className?: string; label?: string }) {
   return (
-    <div className={cn('flex items-center justify-center gap-2 text-sm text-navy-400', className)}>
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+    <div className={cn('flex items-center justify-center gap-2 text-sm text-navy-400', className)} role="status" aria-live="polite">
+      <Loader2 className="h-4 w-4 shrink-0 animate-spin text-brand-500" aria-hidden />
       {label && <span>{label}</span>}
+    </div>
+  );
+}
+
+/** Visible loading line with spinner + helpful text, announced to assistive tech. */
+export function LoadingMessage({
+  label = 'Loading…',
+  className,
+}: {
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn('flex items-center gap-2 text-[12px] font-medium text-navy-500', className)}
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-brand-500" aria-hidden />
+      <span>{label}</span>
     </div>
   );
 }
 
 export function PageLoader({ label = 'Loading…' }: { label?: string }) {
   return (
-    <div className="flex min-h-[52vh] flex-col items-center justify-center gap-3">
+    <div
+      className="flex min-h-[52vh] flex-col items-center justify-center gap-3"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
       <div className="relative flex h-12 w-12 items-center justify-center">
         <span className="absolute inset-0 animate-pulse-ring rounded-full bg-brand-300/50" />
         <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-ink-900 text-brand-300">
@@ -30,37 +56,99 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cn('skeleton h-4 w-full', className)} />;
 }
 
+function LoadingHeader({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-2 border-b border-navy-100 px-4 py-3 text-[12px] font-medium text-navy-500">
+      <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-brand-500" aria-hidden />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 /** Skeleton rows that mirror the layout of data tables while they load. */
 export function SkeletonTable({
   rows = 6,
   columns = 6,
   className,
+  label = 'Loading data…',
 }: {
   rows?: number;
   columns?: number;
   className?: string;
+  label?: string;
 }) {
   const template = { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
   return (
-    <div className={cn('space-y-3 p-4', className)} aria-hidden>
-      <div className="grid gap-3 rounded-lg bg-navy-50/70 px-3 py-2.5" style={template}>
-        {Array.from({ length: columns }).map((_, index) => (
-          <Skeleton key={index} className="h-2.5 w-2/3" />
-        ))}
-      </div>
-      {Array.from({ length: rows }).map((_, rowIndex) => (
-        <div key={rowIndex} className="grid items-center gap-3 px-3 py-1" style={template}>
-          {Array.from({ length: columns }).map((__, columnIndex) => (
-            <Skeleton
-              key={columnIndex}
-              className={cn(
-                'h-3.5',
-                columnIndex === 0 ? 'w-4/5' : columnIndex === columns - 1 ? 'ml-auto w-1/2' : 'w-3/5',
-              )}
-            />
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingHeader label={label} />
+      <div className={cn('space-y-3 p-4', className)} aria-hidden>
+        <div className="grid gap-3 rounded-lg bg-navy-50/70 px-3 py-2.5" style={template}>
+          {Array.from({ length: columns }).map((_, index) => (
+            <Skeleton key={index} className="h-2.5 w-2/3" />
           ))}
         </div>
-      ))}
+        {Array.from({ length: rows }).map((_, rowIndex) => (
+          <div key={rowIndex} className="grid items-center gap-3 px-3 py-1" style={template}>
+            {Array.from({ length: columns }).map((__, columnIndex) => (
+              <Skeleton
+                key={columnIndex}
+                className={cn(
+                  'h-3.5',
+                  columnIndex === 0 ? 'w-4/5' : columnIndex === columns - 1 ? 'ml-auto w-1/2' : 'w-3/5',
+                )}
+              />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Stack of rounded skeleton rows for list screens, with a visible loading label. */
+export function SkeletonList({
+  count = 4,
+  itemClassName = 'h-16',
+  className,
+  label = 'Loading…',
+}: {
+  count?: number;
+  itemClassName?: string;
+  className?: string;
+  label?: string;
+}) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingHeader label={label} />
+      <div className={cn('space-y-2 p-4', className)} aria-hidden>
+        {Array.from({ length: count }).map((_, index) => (
+          <Skeleton key={index} className={cn('w-full rounded-xl', itemClassName)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Responsive grid of skeleton cards for card-based listings, with a visible loading label. */
+export function SkeletonGrid({
+  count = 6,
+  itemClassName = 'h-44',
+  gridClassName = 'grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3',
+  label = 'Loading…',
+}: {
+  count?: number;
+  itemClassName?: string;
+  gridClassName?: string;
+  label?: string;
+}) {
+  return (
+    <div role="status" aria-live="polite" aria-busy="true">
+      <LoadingHeader label={label} />
+      <div className={gridClassName} aria-hidden>
+        {Array.from({ length: count }).map((_, index) => (
+          <Skeleton key={index} className={cn('w-full rounded-xl', itemClassName)} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -78,7 +166,7 @@ export function SkeletonCard({ className }: { className?: string }) {
 
 export function SectionLoader({ label = 'Loading…', className }: { label?: string; className?: string }) {
   return (
-    <div className={cn('flex items-center justify-center py-10', className)} role="status">
+    <div className={cn('flex items-center justify-center py-10', className)} role="status" aria-live="polite" aria-busy="true">
       <Spinner label={label} />
     </div>
   );
@@ -86,7 +174,7 @@ export function SectionLoader({ label = 'Loading…', className }: { label?: str
 
 export function InlineLoader({ label = 'Working…' }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-navy-400" role="status">
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-navy-400" role="status" aria-live="polite">
       <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> {label}
     </span>
   );

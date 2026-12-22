@@ -22,7 +22,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Textarea } from '@/components/ui/Field';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonList } from '@/components/ui/Feedback';
 import { BookingStatusBadge, PaymentStatusBadge } from '@/components/domain/StatusBadge';
 import { cn, formatDate, formatCurrency, formatWindow } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
@@ -139,11 +139,7 @@ export default function PatientBookingsPage() {
             />
           </div>
         ) : bookingsQuery.isLoading ? (
-          <div className="space-y-3 p-4">
-            {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-32 w-full rounded-xl" />
-            ))}
-          </div>
+          <SkeletonList count={3} itemClassName="h-32" label="Loading your bookings…" />
         ) : items.length === 0 ? (
           <EmptyState
             icon={<FlaskConical className="h-6 w-6" />}
@@ -271,6 +267,7 @@ export default function PatientBookingsPage() {
             <Button
               variant="danger"
               loading={cancelMutation.isPending}
+              loadingText="Cancelling booking…"
               onClick={() => cancelTarget && cancelMutation.mutate({ id: cancelTarget.id, reason: reason.trim() || undefined })}
             >
               Cancel booking

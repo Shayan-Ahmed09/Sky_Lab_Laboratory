@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { Skeleton, EmptyState, ErrorState } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonGrid } from '@/components/ui/Feedback';
 import { cn, formatCurrency } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
 
@@ -235,17 +235,12 @@ export default function TestsPage() {
                 onRetry={() => void testsQuery.refetch()}
               />
             ) : testsQuery.isLoading ? (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="rounded-2xl border border-navy-100 bg-surface p-5">
-                    <Skeleton className="h-9 w-9 rounded-xl" />
-                    <Skeleton className="mt-4 h-4 w-3/4" />
-                    <Skeleton className="mt-2 h-3 w-full" />
-                    <Skeleton className="mt-2 h-3 w-2/3" />
-                    <Skeleton className="mt-6 h-8 w-full rounded-lg" />
-                  </div>
-                ))}
-              </div>
+              <SkeletonGrid
+                count={6}
+                itemClassName="h-44"
+                gridClassName="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                label="Loading available tests…"
+              />
             ) : tests.length === 0 ? (
               <div className="surface">
                 <EmptyState

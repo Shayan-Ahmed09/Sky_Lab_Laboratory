@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonList } from '@/components/ui/Feedback';
 import { Select } from '@/components/ui/Field';
 import { PaymentStatusBadge } from '@/components/domain/StatusBadge';
 import { cn, formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
@@ -166,11 +166,7 @@ export default function AdminPaymentsPage() {
         </div>
 
         {paymentsQuery.isLoading ? (
-          <div className="space-y-2 p-4">
-            {Array.from({ length: 5 }).map((_, index) => (
-              <Skeleton key={index} className="h-16 rounded-xl" />
-            ))}
-          </div>
+          <SkeletonList count={5} itemClassName="h-16" label="Loading payments…" />
         ) : paymentsQuery.isError ? (
           <ErrorState onRetry={() => void paymentsQuery.refetch()} />
         ) : payments.length === 0 ? (

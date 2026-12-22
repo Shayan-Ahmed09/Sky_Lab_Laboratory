@@ -212,7 +212,7 @@ export default function AdminReportDetailPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" loading={downloadMutation.isPending} onClick={() => downloadMutation.mutate()} leftIcon={<Download className="h-3.5 w-3.5" />}>
+            <Button variant="outline" size="sm" loading={downloadMutation.isPending} loadingText="Preparing download…" onClick={() => downloadMutation.mutate()} leftIcon={<Download className="h-3.5 w-3.5" />}>
               Download file
             </Button>
             <Link to={`/admin/bookings/${report.booking_id}`} className={navButtonClass('outline', 'h-8 rounded-lg px-3 text-[11px]')}>
@@ -389,7 +389,7 @@ export default function AdminReportDetailPage() {
                 </p>
                 <div className="flex items-center gap-2">
                   {resultsError && <p className="max-w-xs text-[10.5px] font-medium text-rose-600">{resultsError}</p>}
-                  <Button size="sm" variant="secondary" loading={saveResults.isPending} onClick={() => saveResults.mutate()} leftIcon={<Save className="h-3.5 w-3.5" />}>
+                  <Button size="sm" variant="secondary" loading={saveResults.isPending} loadingText="Saving results…" onClick={() => saveResults.mutate()} leftIcon={<Save className="h-3.5 w-3.5" />}>
                     Save results
                   </Button>
                 </div>
@@ -467,6 +467,7 @@ export default function AdminReportDetailPage() {
             <Button
               variant="secondary"
               loading={publish.isPending}
+              loadingText="Publishing report…"
               onClick={() => publish.mutate()}
               leftIcon={<Send className="h-4 w-4" />}
             >

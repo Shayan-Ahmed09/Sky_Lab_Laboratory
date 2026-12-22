@@ -57,12 +57,28 @@ export async function getReport(q: Queryable, id: string): Promise<Row | null> {
 }
 
 export async function getReportDetail(q: Queryable, id: string): Promise<Row | null> {
-  const report = await getReport(q, id);
+  const rows = await q.query<Row>(
+    `SELECT r.id, r.booking_id, r.patient_id, r.version, r.status, r.storage_path, r.file_name,
+            r.file_type, r.file_size, r.uploaded_by, r.reviewed_by, r.published_at, r.created_at, r.updated_at,
+            b.reference AS booking_reference, b.status AS booking_status,
+            to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date, b.window_label,
+            p.full_name AS patient_name, p.email AS patient_email,
+            (SELECT coalesce(jsonb_agg(to_jsonb(i) ORDER BY i.sort_order, i.parameter_name), '[]'::jsonb)
+             FROM (
+               SELECT id, parameter_name, test_name, value_numeric::float8 AS value_numeric, value_text,
+                      unit, reference_min::float8 AS reference_min, reference_max::float8 AS reference_max,
+                      reference_text, flag, comment, sort_order
+               FROM report_result_items WHERE report_id = r.id ORDER BY sort_order, parameter_name
+             ) i) AS results
+     FROM reports r
+     JOIN bookings b ON b.id = r.booking_id
+     JOIN profiles p ON p.id = r.patient_id
+     WHERE r.id = $1`,
+    [id],
+  );
+  const report = rows[0];
   if (!report) return null;
-  return {
-    ...report,
-    results: await getResultItems(q, id),
-  };
+  return { ...report, results: report.results ?? [] };
 }
 
 export async function getResultItems(q: Queryable, reportId: string): Promise<Row[]> {
@@ -91,31 +107,37 @@ export async function replaceResultItems(
     comment?: string | null;
   }>,
 ): Promise<void> {
-  await q.query('DELETE FROM report_result_items WHERE report_id = $1', [reportId]);
-  let order = 0;
-  for (const item of items) {
-    await q.query(
-      `INSERT INTO report_result_items
-        (report_id, parameter_name, test_name, value_numeric, value_text, unit,
-         reference_min, reference_max, reference_text, flag, comment, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-      [
-        reportId,
-        item.parameter_name,
-        item.test_name ?? null,
-        item.value_numeric ?? null,
-        item.value_text ?? null,
-        item.unit ?? null,
-        item.reference_min ?? null,
-        item.reference_max ?? null,
-        item.reference_text ?? null,
-        item.flag,
-        item.comment ?? null,
-        order,
-      ],
-    );
-    order += 1;
+  if (!items.length) {
+    await q.query('DELETE FROM report_result_items WHERE report_id = $1', [reportId]);
+    return;
   }
+  const params: unknown[] = [reportId];
+  const rows = items.map((item, order) => {
+    const start = params.length;
+    params.push(
+      item.parameter_name,
+      item.test_name ?? null,
+      item.value_numeric ?? null,
+      item.value_text ?? null,
+      item.unit ?? null,
+      item.reference_min ?? null,
+      item.reference_max ?? null,
+      item.reference_text ?? null,
+      item.flag,
+      item.comment ?? null,
+      order,
+    );
+    const placeholders = [`$1`, ...Array.from({ length: 11 }, (_, index) => `$${start + index + 1}`)];
+    return `(${placeholders.join(',')})`;
+  });
+  await q.query(
+    `WITH deleted AS (DELETE FROM report_result_items WHERE report_id = $1)
+     INSERT INTO report_result_items
+       (report_id, parameter_name, test_name, value_numeric, value_text, unit,
+        reference_min, reference_max, reference_text, flag, comment, sort_order)
+     VALUES ${rows.join(', ')}`,
+    params,
+  );
 }
 
 export async function updateReportFields(
@@ -186,24 +208,40 @@ export async function listPatientReports(
     conditions.push(`b.collection_date <= $${params.length}::date`);
   }
   const where = conditions.join(' AND ');
-  const [countRows, items] = await Promise.all([
-    q.query<Row>(
+  const rows = await q.query<Row>(
+    `SELECT r.id, r.version, r.file_name, r.file_type, r.file_size, r.status,
+            to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
+            r.published_at, r.created_at, r.booking_id, b.reference AS booking_reference,
+            (SELECT count(*)::int FROM report_result_items i WHERE i.report_id = r.id) AS result_count,
+            (SELECT coalesce(jsonb_agg(t.test_name ORDER BY t.test_name), '[]'::jsonb)
+             FROM booking_tests t WHERE t.booking_id = r.booking_id) AS test_names,
+            (SELECT coalesce(jsonb_agg(c.cat ORDER BY c.first_name), '[]'::jsonb)
+             FROM (
+               SELECT t.category_name AS cat, min(t.test_name) AS first_name
+               FROM booking_tests t WHERE t.booking_id = r.booking_id
+               GROUP BY t.category_name
+             ) c) AS categories,
+            count(*) OVER()::int AS __total
+     FROM reports r JOIN bookings b ON b.id = r.booking_id
+     WHERE ${where}
+     ORDER BY r.published_at DESC NULLS LAST
+     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, filters.limit, filters.offset],
+  );
+  let total = rows[0]?.__total ?? 0;
+  if (!rows.length && filters.offset > 0) {
+    const countRows = await q.query<Row>(
       `SELECT count(*)::int AS total FROM reports r JOIN bookings b ON b.id = r.booking_id WHERE ${where}`,
       params,
-    ),
-    q.query<Row>(
-      `SELECT r.id, r.version, r.file_name, r.file_type, r.file_size, r.status,
-              to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
-              r.published_at, r.created_at, r.booking_id, b.reference AS booking_reference,
-              (SELECT count(*)::int FROM report_result_items i WHERE i.report_id = r.id) AS result_count
-       FROM reports r JOIN bookings b ON b.id = r.booking_id
-       WHERE ${where}
-       ORDER BY r.published_at DESC NULLS LAST
-       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-      [...params, filters.limit, filters.offset],
-    ),
-  ]);
-  return { items: await attachReportTests(q, items), total: countRows[0]?.total ?? 0 };
+    );
+    total = countRows[0]?.total ?? 0;
+  }
+  const items = rows.map(({ __total: _total, ...report }) => ({
+    ...report,
+    test_names: report.test_names ?? [],
+    categories: report.categories ?? [],
+  }));
+  return { items, total };
 }
 
 export async function attachReportTests(q: Queryable, reports: Row[]): Promise<Row[]> {
@@ -245,26 +283,30 @@ export async function listAdminReports(
     );
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const [countRows, items] = await Promise.all([
-    q.query<Row>(
+  const rows = await q.query<Row>(
+    `SELECT r.id, r.version, r.status, r.file_name, r.file_size, r.published_at, r.created_at,
+            r.booking_id, b.reference AS booking_reference, b.status AS booking_status,
+            p.full_name AS patient_name, p.email AS patient_email,
+            count(*) OVER()::int AS __total
+     FROM reports r
+     JOIN bookings b ON b.id = r.booking_id
+     JOIN profiles p ON p.id = r.patient_id
+     ${where}
+     ORDER BY r.created_at DESC
+     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, filters.limit, filters.offset],
+  );
+  let total = rows[0]?.__total ?? 0;
+  if (!rows.length && filters.offset > 0) {
+    const countRows = await q.query<Row>(
       `SELECT count(*)::int AS total FROM reports r
        JOIN bookings b ON b.id = r.booking_id JOIN profiles p ON p.id = r.patient_id ${where}`,
       params,
-    ),
-    q.query<Row>(
-      `SELECT r.id, r.version, r.status, r.file_name, r.file_size, r.published_at, r.created_at,
-              r.booking_id, b.reference AS booking_reference, b.status AS booking_status,
-              p.full_name AS patient_name, p.email AS patient_email
-       FROM reports r
-       JOIN bookings b ON b.id = r.booking_id
-       JOIN profiles p ON p.id = r.patient_id
-       ${where}
-       ORDER BY r.created_at DESC
-       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-      [...params, filters.limit, filters.offset],
-    ),
-  ]);
-  return { items, total: countRows[0]?.total ?? 0 };
+    );
+    total = countRows[0]?.total ?? 0;
+  }
+  const items = rows.map(({ __total: _total, ...report }) => report);
+  return { items, total };
 }
 
 export async function setReportStatus(q: Queryable, id: string, status: string): Promise<void> {

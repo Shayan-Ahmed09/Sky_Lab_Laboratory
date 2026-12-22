@@ -9,7 +9,7 @@ export type PaymentFilters = {
   offset: number;
 };
 
-const PAYMENT_COLUMNS = `
+export const PAYMENT_COLUMNS = `
   p.id, p.booking_id, p.patient_id, p.payment_reference, p.provider_transaction_id,
   p.method, p.amount::float8 AS amount, p.currency, p.status, p.payment_mode,
   p.receipt_file_name, p.receipt_file_type, p.receipt_file_size,
@@ -37,11 +37,14 @@ export async function insertPayment(
   },
 ): Promise<Row> {
   const rows = await q.query<Row>(
-    `INSERT INTO payments (
-       booking_id, patient_id, payment_reference, method, amount, currency,
-       status, payment_mode, gateway_checkout_url, gateway_reference
-     ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-     RETURNING id`,
+    `WITH inserted AS (
+       INSERT INTO payments (
+         booking_id, patient_id, payment_reference, method, amount, currency,
+         status, payment_mode, gateway_checkout_url, gateway_reference
+       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       RETURNING *
+     )
+     SELECT ${PAYMENT_COLUMNS} FROM inserted p`,
     [
       data.booking_id,
       data.patient_id,
@@ -55,7 +58,7 @@ export async function insertPayment(
       data.gateway_reference ?? null,
     ],
   );
-  return (await getPayment(q, rows[0]!.id))!;
+  return rows[0]!;
 }
 
 export async function getPayment(q: Queryable, id: string): Promise<Row | null> {
@@ -130,20 +133,13 @@ export async function listPayments(
     );
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const countRows = await q.query<Row>(
-    `SELECT count(*)::int AS total
-     FROM payments p
-     JOIN bookings b ON b.id = p.booking_id
-     JOIN profiles pr ON pr.id = p.patient_id
-     ${where}`,
-    params,
-  );
-  const items = await q.query<Row>(
+  const rows = await q.query<Row>(
     `SELECT ${PAYMENT_COLUMNS},
             b.reference AS booking_reference, b.status AS booking_status,
             to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
             b.patient_name, b.contact_phone, pr.email AS patient_email,
-            v.full_name AS verified_by_name
+            v.full_name AS verified_by_name,
+            count(*) OVER()::int AS __total
      FROM payments p
      JOIN bookings b ON b.id = p.booking_id
      JOIN profiles pr ON pr.id = p.patient_id
@@ -153,7 +149,20 @@ export async function listPayments(
      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
     [...params, filters.limit, filters.offset],
   );
-  return { items, total: countRows[0]?.total ?? 0 };
+  let total = rows[0]?.__total ?? 0;
+  if (!rows.length && filters.offset > 0) {
+    const countRows = await q.query<Row>(
+      `SELECT count(*)::int AS total
+       FROM payments p
+       JOIN bookings b ON b.id = p.booking_id
+       JOIN profiles pr ON pr.id = p.patient_id
+       ${where}`,
+      params,
+    );
+    total = countRows[0]?.total ?? 0;
+  }
+  const items = rows.map(({ __total: _total, ...payment }) => payment);
+  return { items, total };
 }
 
 function publicPaymentRow(payment: Row): Row {
@@ -193,7 +202,21 @@ export async function getPaymentDetail(q: Queryable, id: string): Promise<Row | 
             b.assigned_collector, pr.email AS patient_email,
             pr.full_name AS patient_profile_name,
             v.full_name AS verified_by_name,
-            v.email AS verified_by_email
+            v.email AS verified_by_email,
+            (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.test_name), '[]'::jsonb)
+             FROM (
+               SELECT test_name, test_code, category_name, sample_type, price::float8 AS price
+               FROM booking_tests WHERE booking_id = p.booking_id ORDER BY test_name
+             ) t) AS tests,
+            (SELECT coalesce(jsonb_agg(to_jsonb(e) ORDER BY e.created_at ASC), '[]'::jsonb)
+             FROM (
+               SELECT e.id, e.event, e.from_status, e.to_status, e.note, e.metadata,
+                      e.actor_role, e.created_at, pr.full_name AS actor_name
+               FROM payment_events e
+               LEFT JOIN profiles pr ON pr.id = e.actor_id
+               WHERE e.payment_id = p.id
+               ORDER BY e.created_at ASC
+             ) e) AS events
      FROM payments p
      JOIN bookings b ON b.id = p.booking_id
      JOIN profiles pr ON pr.id = p.patient_id
@@ -203,13 +226,7 @@ export async function getPaymentDetail(q: Queryable, id: string): Promise<Row | 
   );
   const payment = rows[0];
   if (!payment) return null;
-  const tests = await q.query<Row>(
-    `SELECT test_name, test_code, category_name, sample_type, price::float8 AS price
-     FROM booking_tests WHERE booking_id = $1 ORDER BY test_name`,
-    [payment.booking_id],
-  );
-  const events = await listPaymentEvents(q, id);
-  return { ...publicPaymentRow(payment), tests, events };
+  return { ...publicPaymentRow(payment), tests: payment.tests ?? [], events: payment.events ?? [] };
 }
 
 export async function updatePayment(
@@ -246,8 +263,14 @@ export async function updatePayment(
   }
   if (!sets.length) return null;
   params.push(id);
-  await q.query(`UPDATE payments SET ${sets.join(', ')} WHERE id = $${params.length}`, params);
-  return getPayment(q, id);
+  const rows = await q.query<Row>(
+    `WITH updated AS (
+       UPDATE payments SET ${sets.join(', ')} WHERE id = $${params.length} RETURNING *
+     )
+     SELECT ${PAYMENT_COLUMNS} FROM updated p`,
+    params,
+  );
+  return rows[0] ?? null;
 }
 
 export async function writePaymentEvent(
@@ -316,20 +339,26 @@ export async function paymentMetrics(q: Queryable): Promise<Row> {
        count(*) FILTER (WHERE status = 'refund_pending')::int AS refunds_pending,
        coalesce(sum(amount) FILTER (WHERE status = 'paid'), 0)::float8 AS total_collected,
        coalesce(sum(amount) FILTER (WHERE status IN ('refund_pending', 'refunded')), 0)::float8
-         AS refund_volume
+         AS refund_volume,
+       (SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.count DESC), '[]'::jsonb)
+        FROM (
+          SELECT status, count(*)::int AS count FROM payments GROUP BY status ORDER BY count DESC
+        ) s) AS status_counts,
+       (SELECT coalesce(jsonb_agg(to_jsonb(day) ORDER BY day.date), '[]'::jsonb)
+        FROM (
+          SELECT to_char(created_at, 'YYYY-MM-DD') AS date, count(*)::int AS count,
+                 coalesce(sum(amount) FILTER (WHERE status = 'paid'), 0)::float8 AS collected
+          FROM payments
+          WHERE created_at >= now() - interval '14 days'
+          GROUP BY 1 ORDER BY 1
+        ) day) AS activity
      FROM payments`,
   );
-  const statusRows = await q.query<Row>(
-    `SELECT status, count(*)::int AS count FROM payments GROUP BY status ORDER BY count DESC`,
-  );
-  const activity = await q.query<Row>(
-    `SELECT to_char(created_at, 'YYYY-MM-DD') AS date, count(*)::int AS count,
-            coalesce(sum(amount) FILTER (WHERE status = 'paid'), 0)::float8 AS collected
-     FROM payments
-     WHERE created_at >= now() - interval '14 days'
-     GROUP BY 1 ORDER BY 1`,
-  );
-  return { ...rows[0], status_counts: statusRows, activity };
+  return {
+    ...rows[0],
+    status_counts: rows[0]?.status_counts ?? [],
+    activity: rows[0]?.activity ?? [],
+  };
 }
 
 export async function markRefundPendingForBooking(

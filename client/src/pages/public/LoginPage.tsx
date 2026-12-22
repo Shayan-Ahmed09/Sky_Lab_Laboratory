@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   FileCheck2,
   FlaskConical,
+  Loader2,
   LockKeyhole,
   Mail,
   ShieldCheck,
@@ -17,13 +18,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Logo, LogoMark } from '@/components/brand/Logo';
 import { Input } from '@/components/ui/Field';
 import { Button } from '@/components/ui/Button';
+import { LoadingMessage, SectionLoader } from '@/components/ui/Feedback';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { safeNextPath } from '@/lib/utils';
 
 const demoAccounts = [
-  { email: 'shayan@example.com', name: 'Shayan Khan', role: 'Patient Â· active booking' },
-  { email: 'ahmed@example.com', name: 'Ahmed Raza', role: 'Patient Â· published reports' },
-  { email: 'ayesha@example.com', name: 'Ayesha Siddiqui', role: 'Patient Â· new user' },
+  { email: 'shayan@example.com', name: 'Shayan Khan', role: 'Patient · active booking' },
+  { email: 'ahmed@example.com', name: 'Ahmed Raza', role: 'Patient · published reports' },
+  { email: 'ayesha@example.com', name: 'Ayesha Siddiqui', role: 'Patient · new user' },
   { email: 'admin@skylab.local', name: 'Dr. Hamza Malik', role: 'Laboratory administrator' },
 ];
 
@@ -39,6 +41,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const destination = user?.role === 'admin' && !nextParam ? '/admin' : next;
@@ -125,11 +128,13 @@ export default function LoginPage() {
   const google = async () => {
     setError(null);
     setLoading(true);
+    setGoogleLoading(true);
     try {
       await signInWithGoogle(next);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Google sign-in could not be started.');
       setLoading(false);
+      setGoogleLoading(false);
     }
   };
 
@@ -201,7 +206,7 @@ export default function LoginPage() {
             <h2 className="text-[1.7rem] font-extrabold tracking-[-0.03em] text-navy-950">Welcome to SkyLab</h2>
             <p className="mt-1.5 text-[13.5px] leading-relaxed text-navy-500">
               {status === 'loading'
-                ? 'Preparing secure sign-inâ€¦'
+                ? 'Preparing secure sign-in…'
                 : config?.authMode === 'supabase'
                   ? config.authProviders?.google
                     ? 'Sign in with your email and password, or continue with Google. New accounts are provisioned as patients.'
@@ -215,8 +220,16 @@ export default function LoginPage() {
               </div>
             )}
 
-            {(status === 'loading' && !config) || config?.authMode === 'supabase' ? (
+            {status === 'loading' && !config ? (
+              <div className="surface mt-7 px-5 py-7" role="status" aria-live="polite" aria-busy="true">
+                <SectionLoader label="Preparing secure sign-in…" className="py-1" />
+                <p className="mt-1 text-center text-[11.5px] leading-relaxed text-navy-400">
+                  Connecting to SkyLab and loading the available sign-in options.
+                </p>
+              </div>
+            ) : config?.authMode === 'supabase' || (status === 'loading' && config) ? (
               <div className="mt-7">
+                {status === 'loading' && <LoadingMessage label="Checking your secure session…" className="mb-4" />}
                 {mode === 'signup' && (
                   <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-brand-800">
                     New patient accounts are created instantly and can book a home collection straight away.
@@ -261,7 +274,8 @@ export default function LoginPage() {
                     size="lg"
                     className="w-full"
                     loading={loading}
-                    disabled={!config}
+                    loadingText={mode === 'signup' ? 'Creating account…' : 'Signing in…'}
+                    disabled={!config || googleLoading}
                     rightIcon={<ArrowRight className="h-4 w-4" />}
                   >
                     {mode === 'signup' ? 'Create account' : 'Sign in'}
@@ -294,14 +308,24 @@ export default function LoginPage() {
                       type="button"
                       onClick={() => void google()}
                       disabled={loading}
+                      aria-busy={googleLoading || undefined}
                       className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-navy-200 bg-surface text-[14px] font-semibold text-navy-800 shadow-sm transition hover:border-navy-300 hover:bg-navy-50 disabled:opacity-60"
                     >
-                      <GoogleIcon />
-                      {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+                      {googleLoading ? (
+                        <>
+                          <Loader2 className="h-5 w-5 animate-spin text-brand-500" aria-hidden />
+                          Connecting to Google…
+                        </>
+                      ) : (
+                        <>
+                          <GoogleIcon />
+                          {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+                        </>
+                      )}
                     </button>
                     {mode === 'signup' && (
                       <p className="mt-2 text-center text-[10.5px] leading-relaxed text-navy-400">
-                        Your Google name and email create a patient account instantly â€” no password to remember.
+                        Your Google name and email create a patient account instantly — no password to remember.
                       </p>
                     )}
                   </>
@@ -336,7 +360,14 @@ export default function LoginPage() {
                   value={fullName}
                   onChange={(event) => setFullName(event.target.value)}
                 />
-                <Button type="submit" size="lg" className="w-full" loading={loading} rightIcon={<ArrowRight className="h-4 w-4" />}>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="w-full"
+                  loading={loading}
+                  loadingText="Signing in…"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
                   Continue securely
                 </Button>
                 <p className="flex items-start gap-2 rounded-xl border border-navy-100 bg-surface px-3.5 py-2.5 text-[11px] leading-relaxed text-navy-400">
@@ -347,7 +378,7 @@ export default function LoginPage() {
               </form>
             ) : (
               <div className="mt-7 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-[12.5px] leading-relaxed text-amber-800" role="alert">
-                SkyLab could not load its sign-in configuration. The API may still be deploying â€” refresh this page in
+                SkyLab could not load its sign-in configuration. The API may still be deploying — refresh this page in
                 a moment.
               </div>
             )}

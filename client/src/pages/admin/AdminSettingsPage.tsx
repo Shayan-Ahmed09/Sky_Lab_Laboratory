@@ -162,7 +162,7 @@ export default function AdminSettingsPage() {
           <Button variant="outline" onClick={() => original && setForm(original)} disabled={!dirty} leftIcon={<RotateCcw className="h-4 w-4" />}>
             Reset
           </Button>
-          <Button variant="secondary" loading={save.isPending} disabled={!dirty} onClick={() => save.mutate()} leftIcon={<Save className="h-4 w-4" />}>
+          <Button variant="secondary" loading={save.isPending} loadingText="Saving settings…" disabled={!dirty} onClick={() => save.mutate()} leftIcon={<Save className="h-4 w-4" />}>
             Save settings
           </Button>
         </div>

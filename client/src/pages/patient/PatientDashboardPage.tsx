@@ -21,7 +21,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/services/api';
 import { Button } from '@/components/ui/Button';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, LoadingMessage, Skeleton } from '@/components/ui/Feedback';
 import { BookingStatusBadge, FlagBadge } from '@/components/domain/StatusBadge';
 import { BookingTimeline } from '@/components/domain/BookingTimeline';
 import {
@@ -114,6 +114,13 @@ export default function PatientDashboardPage() {
         </div>
       )}
 
+      {analyticsQuery.isLoading && (
+        <div className="surface flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+          <LoadingMessage label="Loading your dashboard…" />
+          <span className="text-[11px] text-navy-400">Fetching your bookings, reports and recent results.</span>
+        </div>
+      )}
+
       {analyticsQuery.isError ? (
         <ErrorState
           title="Your dashboard could not be loaded"
@@ -160,6 +167,7 @@ export default function PatientDashboardPage() {
 
               {analyticsQuery.isLoading ? (
                 <div className="space-y-3 p-5">
+                  <LoadingMessage label="Loading your current booking…" />
                   <Skeleton className="h-6 w-40" />
                   <Skeleton className="h-16 w-full rounded-xl" />
                   <Skeleton className="h-4 w-2/3" />
@@ -225,6 +233,7 @@ export default function PatientDashboardPage() {
                 </div>
                 {analyticsQuery.isLoading ? (
                   <div className="space-y-2 p-5">
+                    <LoadingMessage label="Loading your latest report…" />
                     <Skeleton className="h-5 w-3/4" />
                     <Skeleton className="h-3 w-1/2" />
                     <Skeleton className="h-9 w-full rounded-lg" />
@@ -285,6 +294,7 @@ export default function PatientDashboardPage() {
             </div>
             {analyticsQuery.isLoading ? (
               <div className="space-y-2 p-5">
+                <LoadingMessage label="Loading your recent results…" />
                 {[0, 1, 2, 3].map((key) => (
                   <Skeleton key={key} className="h-10 w-full" />
                 ))}

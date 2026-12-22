@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '@/services/api';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, SkeletonGrid } from '@/components/ui/Feedback';
 import { Button } from '@/components/ui/Button';
 import { cn, formatDate } from '@/lib/utils';
 
@@ -112,11 +112,7 @@ export default function PatientReportsPage() {
             />
           </div>
         ) : reportsQuery.isLoading ? (
-          <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
-            {[0, 1, 2, 3, 4, 5].map((key) => (
-              <Skeleton key={key} className="h-44 w-full rounded-xl" />
-            ))}
-          </div>
+          <SkeletonGrid count={6} itemClassName="h-44" label="Loading your published reports…" />
         ) : reports.length === 0 ? (
           <EmptyState
             icon={<FileText className="h-6 w-6" />}

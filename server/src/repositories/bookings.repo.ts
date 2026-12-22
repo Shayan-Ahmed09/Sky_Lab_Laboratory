@@ -1,5 +1,5 @@
 import type { Queryable, Row } from '../db/adapter';
-import { attachLatestPayments } from './payments.repo';
+import { PAYMENT_COLUMNS } from './payments.repo';
 
 export type BookingFilters = {
   patientId?: string;
@@ -72,27 +72,33 @@ export async function insertBookingTests(
   bookingId: string,
   tests: Row[],
 ): Promise<void> {
-  for (const test of tests) {
-    await q.query(
-      `INSERT INTO booking_tests (
-        booking_id, test_id, test_code, test_name, category_name, sample_type,
-        fasting_required, fasting_hours, preparation_instructions, price
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-      ON CONFLICT (booking_id, test_id) DO NOTHING`,
-      [
-        bookingId,
-        test.id,
-        test.test_code,
-        test.name,
-        test.category_name,
-        test.sample_type,
-        test.fasting_required,
-        test.fasting_hours,
-        test.preparation_instructions,
-        test.price,
-      ],
+  if (!tests.length) return;
+  const params: unknown[] = [];
+  const rows = tests.map((test) => {
+    const start = params.length;
+    params.push(
+      bookingId,
+      test.id,
+      test.test_code,
+      test.name,
+      test.category_name,
+      test.sample_type,
+      test.fasting_required,
+      test.fasting_hours,
+      test.preparation_instructions,
+      test.price,
     );
-  }
+    const placeholders = Array.from({ length: 10 }, (_, index) => `$${start + index + 1}`).join(',');
+    return `(${placeholders})`;
+  });
+  await q.query(
+    `INSERT INTO booking_tests (
+       booking_id, test_id, test_code, test_name, category_name, sample_type,
+       fasting_required, fasting_hours, preparation_instructions, price
+     ) VALUES ${rows.join(', ')}
+     ON CONFLICT (booking_id, test_id) DO NOTHING`,
+    params,
+  );
 }
 
 export async function addStatusHistory(
@@ -152,34 +158,45 @@ export async function listBookings(
     )`);
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const [countRows, rawItems] = await Promise.all([
-    q.query<Row>(
+  const rows = await q.query<Row>(
+    `SELECT b.id, b.reference, b.status, to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
+            b.window_label, b.created_at, b.updated_at, b.patient_id, b.patient_name,
+            b.contact_phone, b.city, b.assigned_collector, p.email AS patient_email,
+            (SELECT coalesce(sum(bt.price), 0)::float8 FROM booking_tests bt
+             WHERE bt.booking_id = b.id) AS subtotal,
+            (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.test_name), '[]'::jsonb)
+             FROM (
+               SELECT bt.test_name, bt.test_code, bt.category_name, bt.sample_type,
+                      bt.fasting_required, bt.fasting_hours::float8 AS fasting_hours
+               FROM booking_tests bt WHERE bt.booking_id = b.id ORDER BY bt.test_name
+             ) t) AS tests,
+            (SELECT to_jsonb(pay) - 'receipt_storage_path' - 'verified_by'
+             FROM (
+               SELECT ${PAYMENT_COLUMNS}
+               FROM payments p WHERE p.booking_id = b.id
+               ORDER BY p.created_at DESC LIMIT 1
+             ) pay) AS payment,
+            count(*) OVER()::int AS __total
+     FROM bookings b JOIN profiles p ON p.id = b.patient_id
+     ${where}
+     ORDER BY b.created_at DESC
+     LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, filters.limit, filters.offset],
+  );
+  let total = rows[0]?.__total ?? 0;
+  if (!rows.length && filters.offset > 0) {
+    const countRows = await q.query<Row>(
       `SELECT count(*)::int AS total FROM bookings b JOIN profiles p ON p.id = b.patient_id ${where}`,
       params,
-    ),
-    q.query<Row>(
-      `SELECT b.id, b.reference, b.status, to_char(b.collection_date, 'YYYY-MM-DD') AS collection_date,
-              b.window_label, b.created_at, b.updated_at, b.patient_id, b.patient_name,
-              b.contact_phone, b.city, b.assigned_collector, p.email AS patient_email,
-              (SELECT coalesce(sum(bt.price), 0)::float8 FROM booking_tests bt
-               WHERE bt.booking_id = b.id) AS subtotal
-       FROM bookings b JOIN profiles p ON p.id = b.patient_id
-       ${where}
-       ORDER BY b.created_at DESC
-       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-      [...params, filters.limit, filters.offset],
-    ),
-  ]);
-  const [withTests, withPayments] = await Promise.all([
-    attachTests(q, rawItems),
-    attachLatestPayments(q, rawItems),
-  ]);
-  const paymentByBooking = new Map(withPayments.map((booking) => [booking.id, booking.payment ?? null]));
-  const items = withTests.map((booking) => ({
+    );
+    total = countRows[0]?.total ?? 0;
+  }
+  const items = rows.map(({ __total: _total, ...booking }) => ({
     ...booking,
-    payment: paymentByBooking.get(booking.id) ?? null,
+    tests: booking.tests ?? [],
+    payment: booking.payment ?? null,
   }));
-  return { items, total: countRows[0]?.total ?? 0 };
+  return { items, total };
 }
 
 export async function attachTests(q: Queryable, bookings: Row[]): Promise<Row[]> {
@@ -216,7 +233,32 @@ export async function getBookingDetail(q: Queryable, id: string): Promise<Row | 
             d.phone AS patient_profile_phone,
             s.label AS slot_label, s.capacity AS slot_capacity,
             (SELECT coalesce(sum(bt.price), 0)::float8 FROM booking_tests bt
-             WHERE bt.booking_id = b.id) AS subtotal
+             WHERE bt.booking_id = b.id) AS subtotal,
+            (SELECT to_jsonb(pay) - 'receipt_storage_path' - 'verified_by'
+             FROM (
+               SELECT ${PAYMENT_COLUMNS}
+               FROM payments p WHERE p.booking_id = b.id
+               ORDER BY p.created_at DESC LIMIT 1
+             ) pay) AS payment,
+            (SELECT coalesce(jsonb_agg(to_jsonb(t) ORDER BY t.test_name), '[]'::jsonb)
+             FROM (
+               SELECT bt.id, bt.test_id, bt.test_code, bt.test_name, bt.category_name, bt.sample_type,
+                      bt.fasting_required, bt.fasting_hours::float8 AS fasting_hours,
+                      bt.preparation_instructions, bt.price::float8 AS price
+               FROM booking_tests bt WHERE bt.booking_id = b.id ORDER BY bt.test_name
+             ) t) AS tests,
+            (SELECT coalesce(jsonb_agg(to_jsonb(h) ORDER BY h.created_at ASC), '[]'::jsonb)
+             FROM (
+               SELECT h.id, h.from_status, h.to_status, h.actor_role, h.note, h.created_at,
+                      p.full_name AS actor_name
+               FROM booking_status_history h LEFT JOIN profiles p ON p.id = h.actor_id
+               WHERE h.booking_id = b.id ORDER BY h.created_at ASC
+             ) h) AS history,
+            (SELECT coalesce(jsonb_agg(to_jsonb(r) ORDER BY r.version DESC), '[]'::jsonb)
+             FROM (
+               SELECT r.id, r.version, r.status, r.file_name, r.file_type, r.created_at, r.published_at
+               FROM reports r WHERE r.booking_id = b.id ORDER BY r.version DESC
+             ) r) AS reports
      FROM bookings b
      JOIN profiles p ON p.id = b.patient_id
      LEFT JOIN patient_details d ON d.patient_id = b.patient_id
@@ -226,29 +268,13 @@ export async function getBookingDetail(q: Queryable, id: string): Promise<Row | 
   );
   const booking = rows[0];
   if (!booking) return null;
-  const [tests, history, reports, [enriched]] = await Promise.all([
-    q.query<Row>(
-      `SELECT bt.id, bt.test_id, bt.test_code, bt.test_name, bt.category_name, bt.sample_type,
-              bt.fasting_required, bt.fasting_hours::float8 AS fasting_hours,
-              bt.preparation_instructions, bt.price::float8 AS price
-       FROM booking_tests bt WHERE bt.booking_id = $1 ORDER BY bt.test_name`,
-      [id],
-    ),
-    q.query<Row>(
-      `SELECT h.id, h.from_status, h.to_status, h.actor_role, h.note, h.created_at,
-              p.full_name AS actor_name
-       FROM booking_status_history h LEFT JOIN profiles p ON p.id = h.actor_id
-       WHERE h.booking_id = $1 ORDER BY h.created_at ASC`,
-      [id],
-    ),
-    q.query<Row>(
-      `SELECT r.id, r.version, r.status, r.file_name, r.file_type, r.created_at, r.published_at
-       FROM reports r WHERE r.booking_id = $1 ORDER BY r.version DESC`,
-      [id],
-    ),
-    attachLatestPayments(q, [booking]),
-  ]);
-  return { ...enriched!, tests, history, reports };
+  return {
+    ...booking,
+    tests: booking.tests ?? [],
+    history: booking.history ?? [],
+    reports: booking.reports ?? [],
+    payment: booking.payment ?? null,
+  };
 }
 
 export async function getBookingForUpdate(q: Queryable, id: string): Promise<Row | null> {

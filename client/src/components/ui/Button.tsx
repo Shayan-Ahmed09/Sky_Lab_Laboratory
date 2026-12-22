@@ -28,17 +28,20 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
+  /** Optional status label shown while the action is in flight (e.g. "Signing in…"). */
+  loadingText?: string;
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { className, variant = 'primary', size = 'md', loading, leftIcon, rightIcon, children, disabled, ...props },
+  { className, variant = 'primary', size = 'md', loading, loadingText, leftIcon, rightIcon, children, disabled, ...props },
   ref,
 ) {
   return (
     <button
       ref={ref}
+      aria-busy={loading || undefined}
       className={cn(
         'inline-flex select-none items-center justify-center whitespace-nowrap font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-55',
         variants[variant],
@@ -48,8 +51,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       {...props}
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : leftIcon}
-      {children}
+      {loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : leftIcon}
+      {loading && loadingText ? loadingText : children}
       {!loading && rightIcon}
     </button>
   );

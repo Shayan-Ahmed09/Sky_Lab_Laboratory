@@ -32,7 +32,7 @@ import { useToast } from '@/components/ui/Toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { Input, Textarea } from '@/components/ui/Field';
-import { EmptyState, ErrorState, PageLoader, ProgressBar } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, LoadingMessage, PageLoader, ProgressBar } from '@/components/ui/Feedback';
 import { BookingStatusBadge, PaymentStatusBadge, ReportStatusBadge } from '@/components/domain/StatusBadge';
 import { BookingTimeline } from '@/components/domain/BookingTimeline';
 import {
@@ -293,6 +293,7 @@ export default function AdminBookingDetailPage() {
                 size="sm"
                 variant="primary"
                 loading={actionMutation.isPending}
+                loadingText="Updating status…"
                 onClick={() => runStatus(nextStatus)}
                 rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
               >
@@ -561,6 +562,7 @@ export default function AdminBookingDetailPage() {
               variant="outline"
               className="mt-2 w-full"
               loading={notesMutation.isPending}
+              loadingText="Saving notes…"
               disabled={adminNotes === (booking.admin_notes ?? '')}
               onClick={() => notesMutation.mutate()}
               leftIcon={<Save className="h-3.5 w-3.5" />}
@@ -586,7 +588,7 @@ export default function AdminBookingDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
-            <Button variant="secondary" loading={actionMutation.isPending} onClick={() => actionMutation.mutate('approve')} leftIcon={<CheckCircle2 className="h-4 w-4" />}>
+            <Button variant="secondary" loading={actionMutation.isPending} loadingText="Approving…" onClick={() => actionMutation.mutate('approve')} leftIcon={<CheckCircle2 className="h-4 w-4" />}>
               Approve booking
             </Button>
           </>
@@ -610,7 +612,7 @@ export default function AdminBookingDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
-            <Button variant="danger" loading={actionMutation.isPending} disabled={reason.trim().length < 5} onClick={() => actionMutation.mutate('reject')}>
+            <Button variant="danger" loading={actionMutation.isPending} loadingText="Declining…" disabled={reason.trim().length < 5} onClick={() => actionMutation.mutate('reject')}>
               Decline request
             </Button>
           </>
@@ -632,7 +634,7 @@ export default function AdminBookingDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
-            <Button variant="secondary" loading={actionMutation.isPending} disabled={!slotId} onClick={() => actionMutation.mutate('reschedule')} leftIcon={<CalendarDays className="h-4 w-4" />}>
+            <Button variant="secondary" loading={actionMutation.isPending} loadingText="Moving booking…" disabled={!slotId} onClick={() => actionMutation.mutate('reschedule')} leftIcon={<CalendarDays className="h-4 w-4" />}>
               Move booking
             </Button>
           </>
@@ -657,7 +659,7 @@ export default function AdminBookingDetailPage() {
             ))}
           </div>
           {availabilityQuery.isLoading ? (
-            <p className="text-[11.5px] text-navy-400">Loading availability…</p>
+            <LoadingMessage label="Loading available collection windows…" />
           ) : availableDays.length === 0 ? (
             <p className="rounded-lg bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800">No collection windows are currently available.</p>
           ) : (
@@ -691,7 +693,7 @@ export default function AdminBookingDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
-            <Button variant="secondary" loading={actionMutation.isPending} disabled={collector.trim().length < 2} onClick={() => actionMutation.mutate('collector')} leftIcon={<Truck className="h-4 w-4" />}>
+            <Button variant="secondary" loading={actionMutation.isPending} loadingText="Assigning…" disabled={collector.trim().length < 2} onClick={() => actionMutation.mutate('collector')} leftIcon={<Truck className="h-4 w-4" />}>
               Assign
             </Button>
           </>
@@ -709,7 +711,7 @@ export default function AdminBookingDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setModal(null)}>Back</Button>
-            <Button variant="danger" loading={actionMutation.isPending} disabled={reason.trim().length < 5} onClick={() => actionMutation.mutate('cancel')}>
+            <Button variant="danger" loading={actionMutation.isPending} loadingText="Cancelling…" disabled={reason.trim().length < 5} onClick={() => actionMutation.mutate('cancel')}>
               Cancel booking
             </Button>
           </>
@@ -734,6 +736,7 @@ export default function AdminBookingDetailPage() {
             <Button
               variant="secondary"
               loading={actionMutation.isPending}
+              loadingText="Completing…"
               onClick={() => actionMutation.mutate('completed')}
               leftIcon={<CheckCircle2 className="h-4 w-4" />}
             >

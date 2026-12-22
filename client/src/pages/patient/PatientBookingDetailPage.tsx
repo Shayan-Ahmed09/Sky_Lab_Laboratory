@@ -231,6 +231,7 @@ export default function PatientBookingDetailPage() {
                       variant="secondary"
                       size="sm"
                       loading={initiatePaymentMutation.isPending}
+                      loadingText="Starting payment…"
                       onClick={() => initiatePaymentMutation.mutate()}
                       leftIcon={<Wallet className="h-3.5 w-3.5" />}
                     >
@@ -418,7 +419,7 @@ export default function PatientBookingDetailPage() {
         footer={
           <>
             <Button variant="outline" onClick={() => setCancelOpen(false)}>Keep booking</Button>
-            <Button variant="danger" loading={cancelMutation.isPending} onClick={() => cancelMutation.mutate()}>
+            <Button variant="danger" loading={cancelMutation.isPending} loadingText="Cancelling booking…" onClick={() => cancelMutation.mutate()}>
               Cancel booking
             </Button>
           </>

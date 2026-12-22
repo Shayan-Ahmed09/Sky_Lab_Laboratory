@@ -44,13 +44,19 @@ export async function listAuditLogs(
     conditions.push(`entity_type = $${params.length}`);
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-  const countRows = await q.query<Row>(`SELECT count(*)::int AS total FROM audit_logs ${where}`, params);
-  const items = await q.query<Row>(
-    `SELECT id, actor_id, actor_email, actor_role, action, entity_type, entity_id, metadata, created_at
+  const rows = await q.query<Row>(
+    `SELECT id, actor_id, actor_email, actor_role, action, entity_type, entity_id, metadata, created_at,
+            count(*) OVER()::int AS __total
      FROM audit_logs ${where}
      ORDER BY created_at DESC
      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
     [...params, options.limit, options.offset],
   );
-  return { items, total: countRows[0]?.total ?? 0 };
+  let total = rows[0]?.__total ?? 0;
+  if (!rows.length && options.offset > 0) {
+    const countRows = await q.query<Row>(`SELECT count(*)::int AS total FROM audit_logs ${where}`, params);
+    total = countRows[0]?.total ?? 0;
+  }
+  const items = rows.map(({ __total: _total, ...entry }) => entry);
+  return { items, total };
 }

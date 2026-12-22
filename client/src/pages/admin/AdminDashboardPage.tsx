@@ -39,6 +39,7 @@ import { BookingStatusBadge, ReportStatusBadge } from '@/components/domain/Statu
 import {
   EmptyState,
   ErrorState,
+  LoadingMessage,
   SectionLoader,
   Skeleton,
   SkeletonTable,
@@ -143,6 +144,13 @@ export default function AdminDashboardPage() {
           </Link>
         </div>
       </div>
+
+      {loading && (
+        <div className="surface flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+          <LoadingMessage label="Loading the laboratory overview…" />
+          <span className="text-[11px] text-navy-400">Fetching counts, today’s schedule, queues and trend charts.</span>
+        </div>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {primaryStats.map((stat, index) => (
@@ -329,7 +337,7 @@ export default function AdminDashboardPage() {
             <Link to="/admin/bookings" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">All bookings</Link>
           </div>
           {loading ? (
-            <SkeletonTable rows={3} columns={3} />
+            <SkeletonTable rows={3} columns={3} label="Loading today’s schedule…" />
           ) : (overview?.todays_schedule.length ?? 0) === 0 ? (
             <EmptyState icon={<CalendarDays className="h-5 w-5" />} title="No collections today" description="Approved visits for today will appear here." className="py-10" />
           ) : (
@@ -363,7 +371,7 @@ export default function AdminDashboardPage() {
             <Link to="/admin/bookings?status=pending_review" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">Review queue</Link>
           </div>
           {loading ? (
-            <SkeletonTable rows={3} columns={3} />
+            <SkeletonTable rows={3} columns={3} label="Loading the review queue…" />
           ) : (overview?.pending_queue.length ?? 0) === 0 ? (
             <EmptyState icon={<Sparkles className="h-5 w-5" />} title="Review queue is clear" description="New booking requests will appear here." className="py-10" />
           ) : (
@@ -401,7 +409,7 @@ export default function AdminDashboardPage() {
             <Link to="/admin/bookings" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">View all</Link>
           </div>
           {loading ? (
-            <SkeletonTable rows={4} columns={3} />
+            <SkeletonTable rows={4} columns={3} label="Loading recent bookings…" />
           ) : (overview?.recent_bookings.length ?? 0) === 0 ? (
             <EmptyState title="No bookings yet" description="New booking requests will appear here." className="py-8" />
           ) : (
@@ -430,7 +438,7 @@ export default function AdminDashboardPage() {
             <Link to="/admin/patients" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">View all</Link>
           </div>
           {loading ? (
-            <SkeletonTable rows={4} columns={2} />
+            <SkeletonTable rows={4} columns={2} label="Loading recent patients…" />
           ) : (overview?.recent_patients.length ?? 0) === 0 ? (
             <EmptyState title="No patients yet" description="Patient accounts appear here after sign-up." className="py-8" />
           ) : (
@@ -462,7 +470,7 @@ export default function AdminDashboardPage() {
             <Link to="/admin/reports" className="text-[10.5px] font-semibold text-brand-700 hover:text-brand-800">View all</Link>
           </div>
           {loading ? (
-            <SkeletonTable rows={4} columns={3} />
+            <SkeletonTable rows={4} columns={3} label="Loading recent reports…" />
           ) : (overview?.recent_reports.length ?? 0) === 0 ? (
             <EmptyState title="No reports yet" description="Uploaded reports appear here." className="py-8" />
           ) : (

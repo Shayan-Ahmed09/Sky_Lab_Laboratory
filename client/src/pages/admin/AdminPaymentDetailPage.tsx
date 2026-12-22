@@ -393,6 +393,7 @@ export default function AdminPaymentDetailPage() {
                   variant="subtle"
                   className="w-full"
                   loading={gatewayMutation.isPending}
+                  loadingText="Checking status…"
                   disabled={!gatewayConfigured}
                   leftIcon={<RefreshCw className="h-4 w-4" />}
                   onClick={() => gatewayMutation.mutate()}

@@ -23,7 +23,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '@/services/api';
-import { EmptyState, ErrorState, Skeleton } from '@/components/ui/Feedback';
+import { EmptyState, ErrorState, LoadingMessage, Skeleton } from '@/components/ui/Feedback';
 import { FlagBadge } from '@/components/domain/StatusBadge';
 import { cn, formatDate } from '@/lib/utils';
 import { navButtonClass } from '@/components/ui/button-styles';
@@ -76,6 +76,7 @@ export default function PatientInsightsPage() {
         />
       ) : analyticsQuery.isLoading ? (
         <div className="space-y-4">
+          <LoadingMessage label="Loading your result trends…" />
           <Skeleton className="h-14 w-full rounded-xl" />
           <Skeleton className="h-[320px] w-full rounded-2xl" />
         </div>
